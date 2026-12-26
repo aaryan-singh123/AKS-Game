@@ -1,5 +1,5 @@
 /**
- * AKS Games — Shared Game Audio & Lifecycle Bridge
+ * AKS-Game — Shared Game Audio & Lifecycle Bridge
  * -------------------------------------------------------------------------
  * Include this file in every HTML5 game under `games/<game-id>/index.html`:
  *   <script src="../shared/aks-game-audio.js"></script>
@@ -7,7 +7,7 @@
  * Responsibilities:
  *  1. Provides a single Web Audio API master GainNode (`getMasterNode()`), so
  *     all background music and sound effects scale together cleanly.
- *  2. Listens for volume/mute postMessage commands from the AKS Games parent
+ *  2. Listens for volume/mute postMessage commands from the AKS-Game parent
  *     player and validates sender source & origin.
  *  3. Announces READY to the parent player so the loading overlay dismisses
  *     and the current session volume/mute state is pushed immediately.

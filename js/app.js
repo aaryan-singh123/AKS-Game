@@ -1,4 +1,4 @@
-/* AKS Games: game list, cards, search and player. (No need to edit this file.) */
+/* AKS-Game: game list, cards, search and player. (No need to edit this file.) */
 (function () {
   "use strict";
 
@@ -129,7 +129,6 @@
             el("span", { class: "tag", text: game.category }),
             el("button", { type: "button", class: "link", text: "Read more", onclick: () => openGameModal(game) })),
           el("h3", { class: "card__title", text: game.name }),
-          el("p", { class: "card__about", text: game.about }),
           el("div", { class: "card__buttons" },
             el("button", { type: "button", class: "btn btn--play btn--wide", text: "▶ Play Game", onclick: () => go(game.id) }),
             platformButton("Poki Game", game.poki, "poki"),
@@ -457,7 +456,7 @@
     fillGrid($("moreGrid"), others);
     $("moreEmpty").hidden = others.length > 0;
     setMinimized(false);
-    document.title = `${game.name} — AKS Games`;
+    document.title = `${game.name} — AKS-Game`;
     window.scrollTo({ top: 0, behavior: "instant" });
     $("moreGrid").hidden = !others.length;
     loadFrame(game);
@@ -473,7 +472,7 @@
       $("player").hidden = true;
       $("browse").hidden = false;
       animatePage($("browse"));
-      document.title = "AKS Games — Play Beyond Limits";
+      document.title = "AKS-Game — Play Beyond Limits";
       AKS.pause?.(false);
     }
     if (section) {

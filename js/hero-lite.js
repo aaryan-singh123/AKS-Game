@@ -1,4 +1,4 @@
-/* AKS Games: banner controller for devices without WebGL (plain 2D canvas, works everywhere) */
+/* AKS-Game: banner controller for devices without WebGL (plain 2D canvas, works everywhere) */
 (function () {
   "use strict";
   const AKS = (window.AKS = window.AKS || {});

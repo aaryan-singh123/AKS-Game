@@ -1,4 +1,4 @@
-/* AKS Games: "Tap to start" screen and welcome animation */
+/* AKS-Game: "Tap to start" screen and welcome animation */
 (function () {
   "use strict";
   const AKS = window.AKS;

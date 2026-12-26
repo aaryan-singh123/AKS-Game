@@ -1,4 +1,4 @@
-/* AKS Games: all sounds are generated in code (Web Audio), with no audio files or samples.
+/* AKS-Game: all sounds are generated in code (Web Audio), with no audio files or samples.
    To change the music notes or speed, see the "MUSIC" section below. */
 (function () {
   "use strict";

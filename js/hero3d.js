@@ -1,4 +1,4 @@
-/* AKS Games: 3D game controller in the banner (Three.js) */
+/* AKS-Game: 3D game controller in the banner (Three.js) */
 (function () {
   "use strict";
   const stage = document.getElementById("heroStage");

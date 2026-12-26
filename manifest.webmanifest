@@ -1,7 +1,7 @@
 {
-  "name": "AKS Games",
-  "short_name": "AKS Games",
-  "description": "Play original AKS browser games.",
+  "name": "AKS-Game",
+  "short_name": "AKS-Game",
+  "description": "Play original AKS-Game browser games.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

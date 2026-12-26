@@ -1,4 +1,4 @@
-# AKS Games
+# AKS-Game
 
 A game portfolio website built with HTML, CSS and JavaScript. No build step or server code.
 

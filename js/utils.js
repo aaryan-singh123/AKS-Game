@@ -1,4 +1,4 @@
-/* AKS Games: helpers shared by the welcome screen and background */
+/* AKS-Game: helpers shared by the welcome screen and background */
 (function () {
   "use strict";
   const AKS = (window.AKS = window.AKS || {});

@@ -13,10 +13,12 @@
 .modal__body { overflow: auto; color: #cbd0f2; }
 .modal__close { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); }
 
-.modal--game .modal__box { width: min(640px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; }
+.modal--game .modal__box { width: min(640px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.modal--game .modal__box::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .modal--game .modal__close { position: absolute; z-index: 3; background: rgba(5,6,15,.85); }
 .modal--game h2 { padding: 18px 26px 0; margin-bottom: 8px; }
-.modal--game .modal__body { overflow: visible; padding: 0 26px 26px; }
+.modal--game .modal__body { overflow: visible; padding: 0 26px 44px; }
+.modal--game .card__buttons { padding-bottom: 22px; }
 .gm__media { position: relative; aspect-ratio: 16 / 9; max-height: 46vh; width: 100%; overflow: hidden; background: #000; border-radius: 20px 20px 0 0; }
 .gm__media img, .gm__media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .25s; }
 .gm__media video { opacity: 0; }

@@ -1,4 +1,4 @@
-/* AKS Games: animated 3D background */
+/* AKS-Game: animated 3D background */
 (function () {
   "use strict";
   const AKS = window.AKS;

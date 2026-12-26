@@ -1,5 +1,5 @@
 /* =====================================================================
-   AKS GAMES: this is the only file you need to edit to add games
+   AKS-Game: this is the only file you need to edit to add games
    ---------------------------------------------------------------------
    1. Put your game folder inside games/
    2. Copy one full <div class="game"> ... </div> block and paste it

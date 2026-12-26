@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AKS Games — Play Beyond Limits</title>
+  <meta name="description" content="AKS Games: original HTML5 browser games. Play instantly, no download.">
+  <meta name="theme-color" content="#05060f">
+  <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="AKS Games">
+  <link rel="preload" href="assets/fonts/orbitron-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/rajdhani-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Show the welcome screen on a fresh visit only, not on refresh or Back
+    var nav = performance.getEntriesByType("navigation")[0];
+    if (nav && nav.type !== "navigate") document.documentElement.classList.add("no-splash");
+  </script>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/welcome.css">
+  <link rel="stylesheet" href="css/navigation.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/controls.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <!-- ========== WELCOME / SPLASH SCREEN ========== -->
+  <div id="splash" class="splash is-waiting" role="dialog" aria-label="Welcome to AKS Games">
+    <div id="gate" class="gate">
+      <button type="button" class="gate__logo" aria-label="Tap to start AKS Games">
+        <svg class="gate__hex" viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="gateGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e6ff"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#ff2fb3"/></linearGradient></defs>
+          <path class="gate__wave" d="M32 4L56 18V46L32 60L8 46V18Z"/>
+          <path class="gate__wave gate__wave--2" d="M32 4L56 18V46L32 60L8 46V18Z"/>
+          <path class="gate__line" pathLength="100" d="M32 4L56 18V46L32 60L8 46V18Z"/>
+        </svg>
+        <img src="assets/logo/aks-logo.svg" alt="" width="200" height="200">
+      </button>
+      <p class="gate__hint" aria-hidden="true">Tap to start</p>
+    </div>
+    <canvas id="splashCanvas" aria-hidden="true"></canvas>
+    <div class="splash__floor" aria-hidden="true"></div>
+    <div class="splash__stage">
+      <div class="splash__core" aria-hidden="true">
+        <i class="orbit orbit--1"></i><i class="orbit orbit--2"></i><i class="orbit orbit--3"></i>
+        <img src="assets/logo/aks-logo.svg" alt="" width="120" height="120">
+      </div>
+      <div class="splash__title" aria-label="AKS GAMES">
+        <span style="--i:0">A</span><span style="--i:1">K</span><span style="--i:2">S</span><span class="gap"></span><span style="--i:3">G</span><span style="--i:4">A</span><span style="--i:5">M</span><span style="--i:6">E</span><span style="--i:7">S</span>
+      </div>
+      <p class="splash__sub">Play Beyond Limits</p>
+    </div>
+  </div>
+
+  <!-- ========== ANIMATED BACKGROUND ========== -->
+  <div class="scene" aria-hidden="true">
+    <canvas id="bgCanvas"></canvas>
+    <div class="scene__floor"><div></div></div>
+  </div>
+
+  <a class="skip-link" href="#games">Skip to games</a>
+
+  <!-- ========== NAVIGATION ========== -->
+  <header class="nav">
+    <div class="wrap nav__inner">
+      <a class="brand brand--live" href="#home" aria-label="AKS Games home">
+        <img src="assets/logo/aks-logo.svg" alt="" width="42" height="42">
+        <span class="brand__clip"><span class="brand__word"><b>AKS</b> GAMES</span></span>
+      </a>
+      <nav id="navLinks" class="nav__links" aria-label="Main">
+        <a href="#home" class="is-active">Home</a>
+        <a href="#games">Games</a>
+        <div id="catDrop" class="drop">
+          <button type="button" id="catBtn" class="drop__btn" aria-haspopup="true" aria-expanded="false" aria-controls="catMenu">Categories <span aria-hidden="true">▾</span></button>
+          <div id="catMenu" class="drop__menu"></div>
+        </div>
+      </nav>
+      <div id="searchWrap" class="search-wrap">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="searchInput" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+        <kbd>/</kbd>
+      </label>
+      <div id="suggest" class="suggest" role="listbox" aria-label="Game suggestions" hidden></div>
+      </div>
+      <button type="button" id="menuBtn" class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><i></i><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main>
+    <div id="browse">
+
+      <!-- ========== HERO BANNER ========== -->
+      <section id="home" class="wrap hero">
+        <div class="banner">
+          <div class="banner__bg" aria-hidden="true"><div class="banner__grid"></div></div>
+
+          <div class="banner__text">
+            <p class="eyebrow"><i></i>Instant browser gaming</p>
+            <h1 class="logo-title" data-text="AKS GAMES"><span>AKS</span> <span>GAMES</span></h1>
+            <p class="banner__tag">Play Beyond Limits</p>
+            <p class="banner__desc">Original games. No download, no sign-up. Pick one and start playing.</p>
+            <div class="banner__cta">
+              <a class="btn btn--play btn--lg" href="#games">Explore Games</a>
+              <button type="button" id="featuredBtn" class="btn btn--ghost btn--lg" hidden>▶ Play featured</button>
+            </div>
+          </div>
+
+          <!-- 3D model: bahar nikla hua (pop-out) -->
+          <div id="heroStage" class="banner__model" aria-hidden="true">
+            <div class="portal"><i></i><i></i></div>
+            <canvas id="heroCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== GAMES ========== -->
+      <section id="games" class="wrap games">
+        <div class="games__head">
+          <h2 class="section-title">Game Arena</h2>
+          <p id="resultCount" class="games__count" aria-live="polite"></p>
+        </div>
+        <div id="categories" class="chips" role="group" aria-label="Filter by category"></div>
+        <div id="grid" class="grid"></div>
+        <div id="empty" class="empty" hidden>
+          <h3 id="emptyTitle">No games found</h3>
+          <p id="emptyText">Try another search or category.</p>
+          <button type="button" id="resetBtn" class="btn btn--ghost">Show all games</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========== GAME PLAYER (same page) ========== -->
+    <section id="player" class="wrap player" hidden>
+      <div id="miniBar" class="mini" hidden>
+        <span><i class="dot"></i>Game is minimized and still running</span>
+        <span><button type="button" class="btn btn--ghost js-back">← Back</button><button type="button" id="restoreBtn" class="btn btn--play">Restore</button></span>
+      </div>
+
+      <div id="stage" class="stage">
+        <div id="frameHost" class="stage__frame"></div>
+        <p id="playerError" class="stage__error" role="alert" hidden>This game file was not found. Please try again later.</p>
+        <div class="stage__fsbar">
+          <button type="button" class="btn btn--ghost js-mute">Mute</button>
+          <button type="button" id="fsExitBtn" class="btn btn--ghost">Exit fullscreen</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn--ghost js-back">← Back</button>
+        <button type="button" id="restartBtn" class="btn btn--ghost">↻ Restart</button>
+        <button type="button" id="minBtn" class="btn btn--ghost">— Minimize</button>
+        <span class="controls__space"></span>
+        <button type="button" class="btn btn--ghost js-mute">Mute</button>
+        <input id="volume" type="range" min="0" max="100" value="100" aria-label="Game volume">
+        <button type="button" id="fsBtn" class="btn btn--play">⛶ Fullscreen</button>
+      </div>
+
+      <div class="player__top">
+        <h1 id="playerTitle" class="player__title"></h1>
+        <span id="playerCat" class="tag"></span>
+      </div>
+
+      <div class="about-box">
+        <h2>About this game</h2>
+        <p id="playerAbout"></p>
+        <div id="playerLinks" class="about-box__links"></div>
+      </div>
+
+      <div id="moreSection">
+        <h2 class="section-title">More Games</h2>
+        <div id="moreGrid" class="grid"></div>
+        <p id="moreEmpty" class="empty" hidden>More games are coming soon.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <a class="brand" href="#home"><img src="assets/logo/aks-logo.svg" alt="" width="36" height="36"><span><b>AKS</b> GAMES</span></a>
+      <div class="footer__links">
+        <button type="button" data-info="about">About</button>
+        <button type="button" data-info="contact">Contact</button>
+        <button type="button" data-info="privacy">Privacy</button>
+        <button type="button" data-info="terms">Terms</button>
+      </div>
+      <p>© <span id="year">2026</span> AKS Games. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ========== SOUND BUTTON ========== -->
+  <div id="sound" class="sound">
+    <div id="soundTip" class="sound__tip" role="tooltip"><b id="soundPct">70%</b><span id="soundHint">Scroll: volume up / down<br>Click: mute</span></div>
+    <button type="button" id="soundBtn" class="sound__btn" aria-describedby="soundTip">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="slash" d="M16 9l6 6M22 9l-6 6"/></svg>
+    </button>
+  </div>
+
+  <!-- ========== POPUP ========== -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__box">
+      <button type="button" class="modal__close" aria-label="Close">✕</button>
+      <div id="modalMedia"></div>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody" class="modal__body"></div>
+    </div>
+  </div>
+
+  <!-- Footer popup text (add your details / email here) -->
+  <template id="info-about"><h2>About AKS Games</h2><p>AKS Games is an independent browser gaming showcase. Every game here is made and published by the creator of this site.</p></template>
+  <template id="info-contact"><h2>Contact</h2><p>Contact details will be added soon.</p></template>
+  <template id="info-privacy"><h2>Privacy Policy</h2><p>This website has no accounts and does not collect personal data. Games may save progress in your own browser.</p></template>
+  <template id="info-terms"><h2>Terms</h2><p>Games are provided for personal entertainment. Game art, code and audio belong to their creator.</p></template>
+
+  <script src="js/sound.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/welcome.js"></script>
+  <script src="js/background.js"></script>
+  <script src="my-games.js"></script>
+  <script src="js/app.js"></script>
+  <script src="assets/vendor/three.min.js" defer></script>
+  <script src="js/hero-lite.js" defer></script>
+  <script src="js/hero3d.js" defer></script>
+</body>
+</html>

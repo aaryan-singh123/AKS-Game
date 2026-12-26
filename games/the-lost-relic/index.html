@@ -1,0 +1,4452 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>THE LOST RELIC: An Archaeologist's Journey</title>
+  <script>
+    // Safeguard: Make game 100% independent of Live Server or external WebSocket hot reload
+    (function () {
+      window.addEventListener('error', function (e) {
+        if (e && (e.target instanceof WebSocket || (e.message && e.message.includes('WebSocket')))) {
+          e.stopImmediatePropagation && e.stopImmediatePropagation();
+          e.preventDefault && e.preventDefault();
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        if (e && e.reason && String(e.reason).includes('WebSocket')) {
+          e.preventDefault && e.preventDefault();
+        }
+      });
+    })();
+  </script>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%231b1612' stroke='%23d4a353' stroke-width='6'/><polygon points='50,16 60,50 50,84 40,50' fill='%23d4a353'/><circle cx='50' cy='50' r='7' fill='%23f6e7c1'/></svg>">
+  <link rel="stylesheet" href="../../assets/fonts/game-fonts.css">
+  <style>
+    :root {
+      --bg: #120f0c;
+      --panel: rgba(22, 18, 14, 0.86);
+      --panel-strong: rgba(28, 22, 17, 0.94);
+      --panel-border: rgba(216, 172, 92, 0.42);
+      --gold: #d4a353;
+      --gold-bright: #f4d28b;
+      --gold-dim: #9b7d48;
+      --bronze: #7f5d32;
+      --text: #f5ede0;
+      --muted: #b8aa95;
+      --danger: #d94c4c;
+      --warning: #e09132;
+      --success: #4ea86d;
+      --purple: #6fb8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    canvas#gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    #hurtVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 42%, rgba(190, 28, 28, 0.72) 100%);
+      opacity: 0;
+      transition: opacity 0.22s ease-out;
+      z-index: 20;
+    }
+
+    #screenFade {
+      position: fixed;
+      inset: 0;
+      background: #0d0a08;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease-in-out;
+      z-index: 25;
+    }
+
+    /* soft cinematic vignette always on */
+    #softVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(12, 9, 6, 0.52) 100%);
+    }
+
+    /* Loading Overlay */
+    #loadingScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: radial-gradient(circle at center, #221b15 0%, #100d0a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #loadingScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(212, 163, 83, 0.2);
+      border-top-color: var(--gold-bright);
+      animation: spinSlow 0.9s linear infinite;
+    }
+
+    .loader-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(16px, 2.4vw, 22px);
+      letter-spacing: 4px;
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .loader-sub {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    #hudScreen {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(14px, 2vw, 24px);
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+      gap: 16px;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .hud-card {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 245, 225, 0.07);
+    }
+
+    .hud-label {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--gold-bright);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-role-tag {
+      font-size: 9px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 1px;
+      font-weight: 500;
+    }
+
+    .hearts-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .heart-icon {
+      width: 24px;
+      height: 24px;
+      fill: var(--danger);
+      filter: drop-shadow(0 0 6px rgba(217, 76, 76, 0.55));
+      transition: transform 0.25s, opacity 0.25s, fill 0.25s;
+    }
+
+    .heart-icon.lost {
+      fill: #3b2a26;
+      filter: none;
+      opacity: 0.35;
+      transform: scale(0.8);
+    }
+
+    .heart-icon.beat {
+      animation: heartBeat 0.5s ease-out;
+    }
+
+    @keyframes heartBeat {
+      0% { transform: scale(1.45); }
+      100% { transform: scale(1); }
+    }
+
+    .checkpoint-indicator {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: 0.5px;
+    }
+
+    .checkpoint-indicator i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .objective-card {
+      position: absolute;
+      top: clamp(14px, 2vw, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 11px 24px;
+      text-align: center;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 245, 225, 0.06);
+      max-width: 480px;
+      width: 42%;
+    }
+
+    .objective-tag {
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+
+    .objective-text {
+      font-size: clamp(12px, 1.3vw, 14px);
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+
+    .hud-brand-badge {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      text-align: right;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--gold-bright);
+    }
+
+    .hud-brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+    }
+
+    .stone-hud-card {
+      display: none !important;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 18px;
+      flex-direction: column;
+      gap: 3px;
+      text-align: right;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      min-width: 190px;
+    }
+
+    .stone-hud-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.5px;
+    }
+
+    .stone-hud-logic {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--gold-bright);
+      letter-spacing: 1px;
+    }
+
+    #crumbleAlert {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(45, 16, 12, 0.92);
+      border: 1.5px solid var(--danger);
+      border-radius: 8px;
+      padding: 7px 18px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 20px rgba(217, 76, 76, 0.55);
+      animation: pulseAlert 0.35s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: translateX(-50%) scale(1); }
+      to { transform: translateX(-50%) scale(1.03); }
+    }
+
+    #crumbleBarOuter {
+      width: 130px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--danger);
+    }
+
+    #crumbleBarInner {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--warning), var(--danger));
+    }
+
+    #statusBuffCard {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 28, 26, 0.94);
+      border: 1.5px solid var(--purple);
+      border-radius: 8px;
+      padding: 7px 18px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 20px rgba(111, 184, 166, 0.35);
+    }
+
+    #statusBuffIcon {
+      font-size: 14px;
+    }
+
+    #statusBuffText {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 1px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #statusBuffBarOuter {
+      width: 90px;
+      height: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--purple);
+    }
+
+    #statusBuffBarInner {
+      width: 100%;
+      height: 100%;
+      background: var(--purple);
+    }
+
+    #interactPrompt {
+      position: absolute;
+      bottom: 18%;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--panel-strong);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 11px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 0 26px rgba(212, 163, 83, 0.35), 0 12px 32px rgba(0, 0, 0, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    #interactPrompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .interact-key {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #16110c;
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: 13px;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .interact-desc {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.4px;
+    }
+
+    #toastCard {
+      position: absolute;
+      top: 15%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: var(--panel-strong);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 28px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.35s, transform 0.35s;
+      pointer-events: none;
+      z-index: 15;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      max-width: 90%;
+    }
+
+    #toastCard.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #toastTitle {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      color: var(--gold-bright);
+      margin-bottom: 3px;
+    }
+
+    #toastBody {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* Journey progress bar */
+    #progressWrap {
+      display: none !important;
+      position: absolute;
+      bottom: clamp(14px, 2vw, 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(340px, 36vw);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+    }
+
+    .pr-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Cinzel', serif;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .pr-top #progText {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--gold-bright);
+    }
+
+    .pr-bar {
+      height: 6px;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 163, 83, 0.25);
+    }
+
+    #progFill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b88437, var(--gold-bright));
+      box-shadow: 0 0 10px rgba(244, 210, 139, 0.65);
+      transition: width 0.4s ease;
+    }
+
+    .hud-controls-hint {
+      position: absolute;
+      right: clamp(14px, 2vw, 24px);
+      bottom: clamp(14px, 2vw, 24px);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.6;
+      background: rgba(18, 15, 11, 0.78);
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 163, 83, 0.22);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Mobile Controls */
+    #mobileControls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse),
+    (max-width: 900px) {
+      #mobileControls {
+        display: block;
+      }
+
+      .hud-controls-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .objective-card {
+        top: 90px;
+        width: 82%;
+        padding: 8px 14px;
+      }
+
+      .hud-brand-badge {
+        display: none;
+      }
+
+      .stone-hud-card {
+        min-width: 0;
+        padding: 8px 12px;
+      }
+
+      .stone-hud-logic {
+        display: none;
+      }
+
+      #crumbleAlert,
+      #statusBuffCard {
+        top: 158px;
+      }
+
+      #progressWrap {
+        width: 38vw;
+      }
+    }
+
+    #virtualJoy {
+      position: absolute;
+      left: 28px;
+      bottom: 28px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 245, 225, 0.06);
+      border: 1.5px solid rgba(212, 163, 83, 0.35);
+      pointer-events: auto;
+    }
+
+    #joyKnob {
+      position: absolute;
+      left: 38px;
+      top: 38px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px rgba(212, 163, 83, 0.55);
+    }
+
+    .touch-btn {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(24, 19, 14, 0.88);
+      border: 1.5px solid var(--panel-border);
+      color: var(--gold-bright);
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.94);
+      border-color: var(--gold-bright);
+    }
+
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(32, 24, 18, 0.88) 0%, rgba(11, 9, 7, 0.96) 100%);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      padding: 20px;
+    }
+
+    .menu-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .menu-box {
+      background: linear-gradient(180deg, rgba(31, 25, 19, 0.94) 0%, rgba(19, 15, 11, 0.97) 100%);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 18px;
+      padding: clamp(26px, 4vw, 46px);
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82), 0 0 55px rgba(212, 163, 83, 0.08), inset 0 1px 0 rgba(255, 245, 225, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .menu-overlay.active .menu-box {
+      transform: none;
+    }
+
+    .menu-crest {
+      width: 54px;
+      height: 54px;
+      margin-bottom: 14px;
+      color: var(--gold-bright);
+      filter: drop-shadow(0 0 12px rgba(212, 163, 83, 0.45));
+    }
+
+    .game-logo-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(28px, 4.6vw, 42px);
+      letter-spacing: 5px;
+      color: var(--gold-bright);
+      font-weight: 900;
+      text-shadow: 0 2px 24px rgba(212, 163, 83, 0.38);
+      margin-bottom: 6px;
+      line-height: 1.12;
+    }
+
+    .game-chapter-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(12px, 1.9vw, 15px);
+      letter-spacing: 3.2px;
+      color: var(--gold);
+      margin-bottom: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .menu-divider {
+      width: 140px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin-bottom: 16px;
+    }
+
+    .game-subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 28px;
+      max-width: 420px;
+    }
+
+    .menu-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 310px;
+    }
+
+    .btn {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 14px 26px;
+      border-radius: 9px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      outline: none;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--gold-bright), #c28e3c);
+      color: #16110c;
+      box-shadow: 0 6px 20px rgba(212, 163, 83, 0.34);
+    }
+
+    .btn.primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(244, 210, 139, 0.5);
+      background: linear-gradient(135deg, #fae0a5, #d4a353);
+    }
+
+    .btn.primary:active {
+      transform: translateY(0);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 245, 225, 0.05);
+      border-color: rgba(212, 163, 83, 0.25);
+      color: var(--text);
+    }
+
+    .btn.secondary:hover {
+      background: rgba(212, 163, 83, 0.12);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn.danger {
+      background: rgba(217, 76, 76, 0.14);
+      border-color: rgba(217, 76, 76, 0.38);
+      color: #ff8080;
+    }
+
+    .btn.danger:hover {
+      background: rgba(217, 76, 76, 0.26);
+      border-color: #ff8080;
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(212, 163, 83, 0.12);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .setting-row b {
+      color: var(--gold-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    /* =========================================================================
+       PREMIUM FULL-SCREEN WINNER PAGE
+       ========================================================================= */
+    #victoryScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background:
+        radial-gradient(ellipse at 50% 28%, rgba(212, 163, 83, 0.22) 0%, rgba(44, 31, 18, 0.88) 45%, rgba(12, 9, 6, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(18px, 3vw, 40px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+    }
+
+    #victoryScreen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #victoryParticles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .victory-rays {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 140vmax;
+      height: 140vmax;
+      transform: translate(-50%, -50%);
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(244, 210, 139, 0.05) 0deg 8deg,
+        transparent 8deg 22deg
+      );
+      pointer-events: none;
+      z-index: 0;
+      animation: victoryRaySpin 48s linear infinite;
+      mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 0%, transparent 65%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.85) 0%, transparent 65%);
+    }
+
+    @keyframes victoryRaySpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .victory-container {
+      position: relative;
+      z-index: 2;
+      max-width: 680px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(31, 24, 17, 0.92) 0%, rgba(16, 12, 9, 0.96) 100%);
+      border: 1.5px solid rgba(244, 210, 139, 0.55);
+      border-radius: 22px;
+      padding: clamp(28px, 4.5vw, 52px) clamp(22px, 4vw, 48px);
+      text-align: center;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.88),
+        0 0 80px rgba(212, 163, 83, 0.22),
+        inset 0 1px 0 rgba(255, 245, 220, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(28px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, opacity 0.65s ease 0.12s;
+    }
+
+    #victoryScreen.active .victory-container {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .victory-emblem-wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .victory-emblem-halo {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 210, 139, 0.45) 0%, transparent 70%);
+      animation: victoryPulse 2.4s ease-in-out infinite;
+    }
+
+    .victory-emblem-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(244, 210, 139, 0.55);
+      animation: spinSlow 18s linear infinite;
+    }
+
+    .victory-emblem-svg {
+      width: 60px;
+      height: 60px;
+      position: relative;
+      z-index: 2;
+      filter: drop-shadow(0 0 16px rgba(244, 210, 139, 0.75));
+      animation: relicFloat 3.2s ease-in-out infinite;
+    }
+
+    @keyframes victoryPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.65; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+
+    @keyframes relicFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .victory-game-tag {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 3.5px;
+      color: var(--gold);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .victory-heading {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(38px, 6.5vw, 62px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      line-height: 1.05;
+      margin-bottom: 12px;
+      background: linear-gradient(180deg, #fff6dc 0%, #f4d28b 45%, #c58d35 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 24px rgba(212, 163, 83, 0.45));
+      animation: titleShimmer 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes titleShimmer {
+      from { filter: drop-shadow(0 4px 18px rgba(212, 163, 83, 0.35)); }
+      to { filter: drop-shadow(0 4px 32px rgba(244, 210, 139, 0.68)); }
+    }
+
+    .victory-subtitle {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(15px, 2vw, 19px);
+      font-weight: 500;
+      color: #f8efe0;
+      letter-spacing: 0.4px;
+      margin-bottom: 16px;
+    }
+
+    .victory-lore {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 520px;
+      margin-bottom: 24px;
+    }
+
+    .victory-stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .victory-stat-card {
+      background: rgba(10, 8, 6, 0.55);
+      border: 1px solid rgba(212, 163, 83, 0.25);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .victory-stat-label {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+    }
+
+    .victory-stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .btn-play-again {
+      min-width: 250px;
+      padding: 16px 36px;
+      font-size: 15px;
+      letter-spacing: 3px;
+      border-radius: 11px;
+      box-shadow: 0 8px 28px rgba(212, 163, 83, 0.42);
+    }
+
+    @media (max-width: 540px) {
+      .victory-stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .btn-play-again {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="softVignette"></div>
+  <div id="hurtVignette"></div>
+  <div id="screenFade"></div>
+
+  <!-- LOADING SCREEN -->
+  <div id="loadingScreen">
+    <div class="loader-ring"></div>
+    <div class="loader-title">THE LOST RELIC</div>
+    <div class="loader-sub">Preparing Archaeological Expedition...</div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hudScreen" style="display: none;">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hud-card">
+          <div class="hud-label">
+            <span>DR. ALDRIC VANE</span>
+            <span class="hud-role-tag">ARCHAEOLOGIST</span>
+          </div>
+          <div class="hearts-row" id="heartsRow">
+            <svg class="heart-icon" viewBox="0 0 24 24">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <svg class="heart-icon" viewBox="0 0 24 24">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+            <svg class="heart-icon" viewBox="0 0 24 24">
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </div>
+          <div class="checkpoint-indicator"><i></i> <span id="checkpointName">VALLEY OUTPOST</span></div>
+        </div>
+      </div>
+
+      <div class="objective-card">
+        <div class="objective-tag">EXPEDITION OBJECTIVE</div>
+        <div class="objective-text" id="objectiveText">Reach the Tula Shila checkpoint.</div>
+      </div>
+
+      <div class="hud-brand-badge">
+        <div class="hud-brand-title">THE LOST RELIC</div>
+        <div class="hud-brand-sub">AN ARCHAEOLOGIST'S JOURNEY</div>
+      </div>
+
+      <div class="stone-hud-card" id="stoneHudCard" style="display: none !important;">
+        <div class="hud-label" style="justify-content: flex-end;">
+          <span>STEPPING STONE</span>
+          <span id="stoneHudIndex" style="font-family:'JetBrains Mono',monospace; color:var(--gold-bright);">0 /
+            23</span>
+        </div>
+        <div id="stoneHudName" class="stone-hud-name">VALLEY OUTPOST</div>
+        <div id="stoneHudLogic" class="stone-hud-logic">EXPEDITION BASE CAMP</div>
+      </div>
+    </div>
+
+    <div id="crumbleAlert">
+      <span style="font-size: 11px; font-weight: 700; color: #ff6b6b; letter-spacing: 1px;">UNSTABLE RUIN:</span>
+      <div id="crumbleBarOuter">
+        <div id="crumbleBarInner"></div>
+      </div>
+    </div>
+
+    <div id="statusBuffCard">
+      <span id="statusBuffIcon">🧭</span>
+      <span id="statusBuffText">UPDRAFT GLIDE</span>
+      <div id="statusBuffBarOuter">
+        <div id="statusBuffBarInner"></div>
+      </div>
+    </div>
+
+    <div id="interactPrompt">
+      <div class="interact-key">E</div>
+      <div class="interact-desc" id="interactDesc">Claim the Lost Relic</div>
+    </div>
+
+    <div id="toastCard">
+      <div id="toastTitle">CHECKPOINT REACHED</div>
+      <div id="toastBody">Valley Outpost</div>
+    </div>
+
+    <div id="progressWrap" style="display: none !important;">
+      <div class="pr-top"><span>EXPEDITION</span><span id="progText">0 / 23</span></div>
+      <div class="pr-bar">
+        <div id="progFill"></div>
+      </div>
+    </div>
+
+    <div class="hud-controls-hint">
+      WASD Move · Shift Sprint · Space Jump<br>
+      Mouse / Arrow keys = Camera · Wheel = Zoom · C Crouch · E Interact · Esc / P Pause
+    </div>
+  </div>
+
+  <!-- Mobile Controls Layer -->
+  <div id="mobileControls">
+    <div id="virtualJoy">
+      <div id="joyKnob"></div>
+    </div>
+    <div class="touch-btn" style="right: 24px; bottom: 32px;" id="mJump">JUMP</div>
+    <div class="touch-btn" style="right: 94px; bottom: 32px;" id="mInteract">E</div>
+    <div class="touch-btn" style="right: 24px; bottom: 100px;" id="mSprint">RUN</div>
+    <div class="touch-btn" style="right: 94px; bottom: 100px;" id="mCrouch">CROUCH</div>
+    <div class="touch-btn" style="right: 24px; top: 16px; width: 44px; height: 44px;" id="mPause">II</div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div class="menu-overlay active" id="mainMenu">
+    <div class="menu-box">
+      <svg class="menu-crest" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="32" cy="32" r="26" stroke-opacity="0.45" />
+        <circle cx="32" cy="32" r="20" stroke-dasharray="4 4" stroke-opacity="0.7" />
+        <polygon points="32,8 37,27 56,32 37,37 32,56 27,37 8,32 27,27" fill="currentColor" fill-opacity="0.22" />
+        <circle cx="32" cy="32" r="4.5" fill="currentColor" />
+      </svg>
+      <div class="game-logo-title">THE LOST RELIC</div>
+      <div class="game-chapter-title">AN ARCHAEOLOGIST'S JOURNEY</div>
+      <div class="menu-divider"></div>
+      <div class="game-subtitle">Guide veteran archaeologist Dr. Aldric Vane across 23 ancient megalith ruins suspended above the misty canyon to recover the Lost Solar Relic.</div>
+      <div class="menu-btn-group">
+        <button class="btn primary" id="btnBegin">BEGIN EXPEDITION</button>
+        <button class="btn secondary" id="btnControls">CONTROLS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MENU -->
+  <div class="menu-overlay" id="pauseMenu">
+    <div class="menu-box">
+      <div class="game-logo-title" style="font-size: clamp(22px, 3.4vw, 30px); letter-spacing: 4px;">THE LOST RELIC</div>
+      <div class="game-chapter-title">EXPEDITION PAUSED</div>
+      <div class="menu-divider"></div>
+      <div class="menu-btn-group">
+        <button class="btn primary" id="btnResume">RESUME</button>
+        <button class="btn secondary" id="btnPauseControls">CONTROLS</button>
+        <button class="btn secondary" id="btnCheckpoint">RETRY CHECKPOINT</button>
+        <button class="btn danger" id="btnRestart">RESTART EXPEDITION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS MODAL -->
+  <div class="menu-overlay" id="controlsModal" style="z-index:60;">
+    <div class="menu-box">
+      <div class="game-chapter-title" style="margin-bottom: 6px;">FIELD CONTROLS & MECHANICS</div>
+      <div class="menu-divider" style="margin-bottom: 14px;"></div>
+      <div style="text-align: left; width: 100%; margin: 8px 0 18px; font-size: 13px; line-height: 1.8;">
+        <div class="setting-row"><span>Move Archaeologist:</span><b>W / A / S / D</b></div>
+        <div class="setting-row"><span>Camera Look:</span><b>Mouse / Arrow keys</b></div>
+        <div class="setting-row"><span>Camera Zoom:</span><b>Mouse Wheel</b></div>
+        <div class="setting-row"><span>Sprint:</span><b>Hold Shift</b></div>
+        <div class="setting-row"><span>Jump (hold = high, tap = hop):</span><b>Space</b></div>
+        <div class="setting-row"><span>Air Steering:</span><b>WASD in Mid-Air</b></div>
+        <div class="setting-row"><span>Crouch:</span><b>C (Toggle)</b></div>
+        <div class="setting-row"><span>Interact / Claim Relic:</span><b>E</b></div>
+        <div class="setting-row" style="border-bottom: none;"><span>Pause Game:</span><b>Esc or P</b></div>
+      </div>
+      <button class="btn primary" id="btnCloseControls">BACK</button>
+    </div>
+  </div>
+
+  <!-- DEATH SCREEN (all 3 hearts lost -> restart from the beginning) -->
+  <div class="menu-overlay" id="deathScreen">
+    <div class="menu-box">
+      <div class="game-logo-title" style="color: #ff6b6b; text-shadow: 0 0 24px rgba(217,76,76,0.45); font-size: clamp(24px, 4vw, 34px);">EXPEDITION LOST</div>
+      <div class="menu-divider" style="margin-top: 8px;"></div>
+      <p style="margin: 6px 0 24px; color: var(--muted); font-size: 14px; line-height: 1.65;">All 3 hearts are exhausted. Dr. Aldric must begin the trek anew from the Valley Outpost.<br><span id="deathCountdown"
+          style="color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; font-size: 12px; display: inline-block; margin-top: 8px;">Restarting in 3...</span></p>
+      <div class="menu-btn-group">
+        <button class="btn primary" id="btnRespawn">RESTART FROM START</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN PREMIUM WINNER PAGE -->
+  <div id="victoryScreen">
+    <div class="victory-rays"></div>
+    <canvas id="victoryParticles"></canvas>
+    <div class="victory-container">
+      <div class="victory-emblem-wrap">
+        <div class="victory-emblem-halo"></div>
+        <div class="victory-emblem-ring"></div>
+        <svg class="victory-emblem-svg" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="24" stroke="#f4d28b" stroke-width="2.2" fill="rgba(212,163,83,0.16)" />
+          <polygon points="32,6 38,24 56,32 38,40 32,58 26,40 8,32 26,24" fill="#f4d28b" stroke="#fff6dc" stroke-width="1.2" />
+          <circle cx="32" cy="32" r="6" fill="#fff6dc" />
+        </svg>
+      </div>
+      <div class="victory-game-tag">THE LOST RELIC · AN ARCHAEOLOGIST'S JOURNEY</div>
+      <h1 class="victory-heading">YOU WIN!</h1>
+      <p class="victory-subtitle">Congratulations! Your adventure has been completed.</p>
+      <p class="victory-lore">
+        Dr. Aldric Vane lifts the Lost Solar Relic from its ancient stone dais. Across the 23 canyon megaliths, forgotten mechanisms fall silent as sunlight breaks through the mountain mist—marking the triumphant end of a remarkable expedition.
+      </p>
+      <div class="victory-stats-grid">
+        <div class="victory-stat-card">
+          <span class="victory-stat-label">EXPEDITION TIME</span>
+          <span class="victory-stat-value" id="statTime">--:--</span>
+        </div>
+        <div class="victory-stat-card">
+          <span class="victory-stat-label">RUINS CROSSED</span>
+          <span class="victory-stat-value" style="color: #6bd490;">23 / 23</span>
+        </div>
+        <div class="victory-stat-card">
+          <span class="victory-stat-label">HEARTS REMAINING</span>
+          <span class="victory-stat-value" id="statHearts" style="color: #ff8585;">3 / 3</span>
+        </div>
+        <div class="victory-stat-card">
+          <span class="victory-stat-label">EXPLORER RANK</span>
+          <span class="victory-stat-value" id="statRank">MASTER</span>
+        </div>
+      </div>
+      <button class="btn primary btn-play-again" id="btnPlayAgain">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="../../assets/vendor/three.min.js"></script>
+  <script src="../shared/aks-game-audio.js"></script>
+
+  <script>
+    /* =========================================================================
+       1. PROCEDURAL SOUND (WEB AUDIO + AKS GAMES SHARED AUDIO API)
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.masterVol = 0.7;
+        this.sfxVol = 0.8;
+        if (window.AKSGameAudio) {
+          window.AKSGameAudio.init({ autoNotifyReady: false });
+        }
+      }
+      init() {
+        if (window.AKSGameAudio) {
+          this.ctx = window.AKSGameAudio.getContext();
+          this.masterGain = window.AKSGameAudio.getMasterNode();
+          window.AKSGameAudio.unlock();
+        } else {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        }
+      }
+      get v() { return this.masterVol * this.sfxVol; }
+      get outputNode() { return this.masterGain || (this.ctx ? this.ctx.destination : null); }
+      tone(type, f0, f1, dur, vol, delay = 0) {
+        if (!this.ctx || !this.outputNode) return;
+        const now = this.ctx.currentTime + delay;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, now);
+        if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), now + dur);
+        g.gain.setValueAtTime(Math.max(0.0002, vol * this.v), now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(this.outputNode);
+        o.start(now); o.stop(now + dur + 0.02);
+      }
+      playStep() { this.tone('triangle', 120 + Math.random() * 35, 35, 0.08, 0.12); }
+      playJump() { this.tone('sine', 140, 320, 0.18, 0.24); }
+      playLand(speed = 8) { this.tone('triangle', 160, 45, 0.14, Math.min(0.32, 0.12 + speed * 0.01)); }
+      playHurt() { this.tone('sawtooth', 240, 70, 0.28, 0.35); }
+      playCrack() { this.tone('square', 340 + Math.random() * 80, 80, 0.08, 0.2); }
+      playRumble() {
+        if (!this.ctx || !this.outputNode) return;
+        const now = this.ctx.currentTime;
+        const size = Math.floor(this.ctx.sampleRate * 0.8);
+        const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < size; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource(); noise.buffer = buf;
+        const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(160, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(Math.max(0.0002, 0.35 * this.v), now);
+        gain.gain.linearRampToValueAtTime(0.0002, now + 0.8);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.outputNode);
+        noise.start(now);
+      }
+      playBounce() { this.tone('sine', 160, 640, 0.32, 0.35); }
+      playSpeedBoost() { this.tone('sawtooth', 220, 880, 0.3, 0.22); }
+      playSizzle() { this.tone('sawtooth', 140 + Math.random() * 60, 100, 0.2, 0.18); }
+      playSpikes() { this.tone('square', 480, 120, 0.15, 0.25); }
+      playGlide() { this.tone('sine', 320, 280, 0.4, 0.1); }
+      playWhoosh() { this.tone('triangle', 220, 60, 0.18, 0.22); }
+      playChime(ok = true) {
+        const f = ok ? [329.63, 440, 554.37, 659.25] : [220, 207, 196];
+        f.forEach((fr, i) => this.tone(ok ? 'sine' : 'sawtooth', fr, fr * 0.99, 0.4, 0.18, i * 0.08));
+      }
+      playBell() { [523.25, 1046.5].forEach(f => this.tone('sine', f, f * 0.999, 1.2, 0.25)); }
+      playAstraResonance() {
+        [130.81, 196.00, 261.63, 329.63, 392.00, 523.25].forEach((f, i) => this.tone('triangle', f, f * 0.999, 2.5, 0.4, i * 0.15));
+      }
+    }
+    const audio = new SoundEngine();
+
+    /* =========================================================================
+       2. RENDERER, SCENE, LIGHTS (STABLE SINGLETON WEBGL ENGINE)
+       ========================================================================= */
+    let isContextLost = false;
+
+    let canvas = document.getElementById('gameCanvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'gameCanvas';
+      document.body.insertBefore(canvas, document.body.firstChild);
+    }
+
+    let renderer = null;
+    if (window.__KAALDHAR_RENDERER__) {
+      try {
+        const prevGl = window.__KAALDHAR_RENDERER__.getContext();
+        if (prevGl && !prevGl.isContextLost() && window.__KAALDHAR_RENDERER__.domElement === canvas) {
+          renderer = window.__KAALDHAR_RENDERER__;
+        } else {
+          window.__KAALDHAR_RENDERER__.dispose();
+          if (typeof window.__KAALDHAR_RENDERER__.forceContextLoss === 'function') {
+            window.__KAALDHAR_RENDERER__.forceContextLoss();
+          }
+          window.__KAALDHAR_RENDERER__ = null;
+        }
+      } catch (e) {
+        window.__KAALDHAR_RENDERER__ = null;
+      }
+    }
+
+    if (!renderer) {
+      const primaryOptions = {
+        canvas: canvas,
+        antialias: false,
+        powerPreference: 'low-power',
+        alpha: false,
+        depth: true,
+        stencil: false,
+        failIfMajorPerformanceCaveat: false
+      };
+
+      try {
+        renderer = new THREE.WebGLRenderer(primaryOptions);
+      } catch (standardErr) {
+        console.warn('Standard WebGL init failed, retrying with fallback flags:', standardErr);
+        try {
+          const freshCanvas = document.createElement('canvas');
+          freshCanvas.id = 'gameCanvas';
+          freshCanvas.style.cssText = canvas.style.cssText;
+          if (canvas.parentNode) {
+            canvas.parentNode.replaceChild(freshCanvas, canvas);
+          } else {
+            document.body.insertBefore(freshCanvas, document.body.firstChild);
+          }
+          canvas = freshCanvas;
+          renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: false,
+            alpha: false,
+            depth: true,
+            stencil: false,
+            failIfMajorPerformanceCaveat: false
+          });
+        } catch (fallbackErr) {
+          console.error('Fatal WebGL Error: Unable to create WebGL context.', {
+            standardError: standardErr,
+            fallbackError: fallbackErr,
+            webglAvailable: !!(window.WebGLRenderingContext || window.WebGL2RenderingContext)
+          });
+          const errDiv = document.createElement('div');
+          errDiv.style.cssText = 'position:fixed;inset:0;background:#0d0a14;color:#ff4757;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:9999;font-family:sans-serif;';
+          errDiv.innerHTML = '<h2 style="margin-bottom:12px;color:#ffa502;">This 3D game cannot run on this device</h2><p style="max-width:480px;line-height:1.6;color:#efe6ff;">The Lost Relic needs 3D graphics (WebGL), which is not available in this browser. You can play Khoj instead.</p><a href="../Khoj/index.html" style="margin-top:14px;padding:12px 28px;border-radius:10px;background:#ffa502;color:#0d0a14;font-weight:700;text-decoration:none;">Play Khoj</a>';
+          const why = document.createElement('p');
+          why.style.cssText = 'margin-top:18px;max-width:520px;font-size:12px;color:#a69bb8;word-break:break-word;';
+          why.textContent = 'Reason: ' + (window.THREE ? fallbackErr.message : '3D library not found (assets/vendor/three.min.js)');
+          errDiv.appendChild(why);
+          document.body.appendChild(errDiv);
+          throw fallbackErr;
+        }
+      }
+      window.__KAALDHAR_RENDERER__ = renderer;
+    }
+
+    renderer.setClearColor(0x3a2f29, 1.0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      console.warn('THREE.WebGLRenderer: WebGL context lost. Pausing rendering.');
+      isContextLost = true;
+      if (window.__KAALDHAR_ANIM_ID__) {
+        cancelAnimationFrame(window.__KAALDHAR_ANIM_ID__);
+        window.__KAALDHAR_ANIM_ID__ = null;
+      }
+    }, false);
+
+    canvas.addEventListener('webglcontextrestored', () => {
+      console.log('THREE.WebGLRenderer: WebGL context restored. Resuming rendering.');
+      isContextLost = false;
+      try {
+        renderer.setClearColor(0x3a2f29, 1.0);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.BasicShadowMap;
+      } catch (restoreErr) {
+        console.warn('Error during WebGL context restoration:', restoreErr);
+      }
+      lastTime = performance.now();
+      if (!window.__KAALDHAR_ANIM_ID__) {
+        window.__KAALDHAR_ANIM_ID__ = requestAnimationFrame(gameLoop);
+      }
+    }, false);
+
+    function releaseRendererResources() {
+      if (window.__KAALDHAR_ANIM_ID__) {
+        cancelAnimationFrame(window.__KAALDHAR_ANIM_ID__);
+        window.__KAALDHAR_ANIM_ID__ = null;
+      }
+      if (renderer) {
+        try {
+          renderer.dispose();
+          if (typeof renderer.forceContextLoss === 'function') {
+            renderer.forceContextLoss();
+          }
+        } catch (e) { }
+      }
+      window.__KAALDHAR_RENDERER__ = null;
+    }
+    window.addEventListener('beforeunload', releaseRendererResources);
+    window.addEventListener('pagehide', releaseRendererResources);
+
+    const scene = new THREE.Scene();
+    const FOG_COLOR = 0x453830;
+    scene.background = new THREE.Color(FOG_COLOR);
+    scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0052);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 950);
+
+    // Warm golden-hour sky & canyon bounce lighting
+    scene.add(new THREE.HemisphereLight(0xffebd0, 0x3b3026, 1.05));
+
+    const sunLight = new THREE.DirectionalLight(0xffdfb0, 1.45);
+    sunLight.position.set(55, 85, 65);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(512, 512); // Optimized 512x512 resolution for smooth GPU performance
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 400;
+    const SHADOW_DIST = 50;
+    sunLight.shadow.camera.left = -SHADOW_DIST; sunLight.shadow.camera.right = SHADOW_DIST;
+    sunLight.shadow.camera.top = SHADOW_DIST; sunLight.shadow.camera.bottom = -SHADOW_DIST;
+    scene.add(sunLight);
+    scene.add(sunLight.target);   // the sun follows the player so shadows work along the whole course
+
+    const rimLight = new THREE.DirectionalLight(0xf0b26c, 0.65);
+    rimLight.position.set(-65, 38, -85);
+    scene.add(rimLight);
+    const abyssLight = new THREE.DirectionalLight(0x5b4d42, 0.38);
+    abyssLight.position.set(0, -50, 0);
+    scene.add(abyssLight);
+
+    /* =========================================================================
+       3. TEXTURES & MATERIALS (ARCHAEOLOGIST & REALISTIC ENVIRONMENT)
+       ========================================================================= */
+    function makeTexture(drawFn, size = 128) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      drawFn(c.getContext('2d'), size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // Weathered skin for elderly male archaeologist (60-70 years old)
+    const archSkinTex = makeTexture((ctx, s) => {
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#d8aa88');
+      grad.addColorStop(0.5, '#cc9a76');
+      grad.addColorStop(1, '#b88462');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 180; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(130, 80, 50, 0.12)' : 'rgba(245, 210, 185, 0.12)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, 128);
+
+    // Detailed elderly explorer face (kindly weathered eyes, silver eyebrows, spectacles rim, silver-grey beard & moustache)
+    const archFaceTex = makeTexture((ctx, s) => {
+      const grad = ctx.createRadialGradient(s / 2, s * 0.45, s * 0.1, s / 2, s / 2, s * 0.65);
+      grad.addColorStop(0, '#dfb392');
+      grad.addColorStop(1, '#bd8a68');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+
+      // Subtle forehead wrinkles & age lines
+      ctx.strokeStyle = 'rgba(120, 74, 48, 0.32)';
+      ctx.lineWidth = 1.5;
+      for (let y of [s * 0.22, s * 0.28]) {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.28, y);
+        ctx.quadraticCurveTo(s * 0.5, y - 3, s * 0.72, y);
+        ctx.stroke();
+      }
+
+      // Warm cheeks & laugh lines
+      ctx.fillStyle = 'rgba(185, 95, 75, 0.18)';
+      ctx.beginPath(); ctx.arc(s * 0.27, s * 0.58, s * 0.08, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(s * 0.73, s * 0.58, s * 0.08, 0, Math.PI * 2); ctx.fill();
+
+      // Eyes + bushy silver-grey eyebrows
+      function drawExplorerEye(cx, cy) {
+        ctx.fillStyle = '#f8f6f2';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, s * 0.085, s * 0.048, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4a5a68';
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.036, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1b1d20';
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.018, 0, Math.PI * 2);
+        ctx.fill();
+        // Upper lid
+        ctx.strokeStyle = '#6c4530';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s * 0.085, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+        // Bushy silver-grey eyebrow
+        ctx.fillStyle = '#c8ccd0';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - s * 0.095, s * 0.11, s * 0.03, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#8b9096';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      drawExplorerEye(s * 0.34, s * 0.45);
+      drawExplorerEye(s * 0.66, s * 0.45);
+
+      // Nose shading
+      ctx.strokeStyle = 'rgba(110, 65, 42, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(s * 0.5, s * 0.42);
+      ctx.lineTo(s * 0.47, s * 0.6);
+      ctx.lineTo(s * 0.53, s * 0.6);
+      ctx.stroke();
+
+      // Neatly trimmed silver-white beard & moustache
+      ctx.fillStyle = '#d3d6da';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.18, s * 0.62);
+      ctx.quadraticCurveTo(s * 0.25, s * 0.94, s * 0.5, s * 0.96);
+      ctx.quadraticCurveTo(s * 0.75, s * 0.94, s * 0.82, s * 0.62);
+      ctx.quadraticCurveTo(s * 0.68, s * 0.74, s * 0.5, s * 0.74);
+      ctx.quadraticCurveTo(s * 0.32, s * 0.74, s * 0.18, s * 0.62);
+      ctx.fill();
+
+      // Silver moustache arch
+      ctx.fillStyle = '#e5e7ea';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.28, s * 0.68);
+      ctx.quadraticCurveTo(s * 0.5, s * 0.61, s * 0.72, s * 0.68);
+      ctx.quadraticCurveTo(s * 0.5, s * 0.75, s * 0.28, s * 0.68);
+      ctx.fill();
+
+      // Subtle warm smile line
+      ctx.strokeStyle = '#6c4530';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(s * 0.41, s * 0.75);
+      ctx.quadraticCurveTo(s * 0.5, s * 0.79, s * 0.59, s * 0.75);
+      ctx.stroke();
+    }, 128);
+
+    // Khaki / brown weathered field jacket canvas
+    const archJacketTex = makeTexture((ctx, s) => {
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#8d6f49');
+      grad.addColorStop(0.5, '#7c603d');
+      grad.addColorStop(1, '#684e30');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+      // Canvas weave
+      ctx.fillStyle = 'rgba(255, 240, 210, 0.06)';
+      for (let y = 0; y < s; y += 4) ctx.fillRect(0, y, s, 1);
+      for (let x = 0; x < s; x += 4) ctx.fillRect(x, 0, 1, s);
+      // Pocket stitch lines
+      ctx.strokeStyle = 'rgba(45, 30, 16, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(s * 0.14, s * 0.55, s * 0.28, s * 0.28);
+      ctx.strokeRect(s * 0.58, s * 0.55, s * 0.28, s * 0.28);
+    }, 128);
+
+    // Cargo trousers olive-khaki fabric
+    const archTrousersTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#5c5841';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 240; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(30, 28, 18, 0.16)' : 'rgba(130, 125, 95, 0.14)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3, 2);
+      }
+      ctx.strokeStyle = 'rgba(35, 33, 22, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(s * 0.2, s * 0.38, s * 0.6, s * 0.3);
+    }, 128);
+
+    // Aged brown leather (boots, straps, hatband, belt)
+    const archLeatherTex = makeTexture((ctx, s) => {
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#4f3320');
+      grad.addColorStop(0.5, '#3f2718');
+      grad.addColorStop(1, '#2d1a0f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = 'rgba(20, 10, 4, 0.2)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 4, 1);
+      }
+    }, 64);
+
+    // Vintage explorer hat felt/canvas
+    const archHatTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#9a7e56';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 220; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(65, 48, 28, 0.14)' : 'rgba(210, 188, 148, 0.12)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, 64);
+
+    // Rolled parchment map texture
+    const archMapTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#e7d5ad';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = '#8b5e34';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(s * 0.15, s * 0.25);
+      ctx.bezierCurveTo(s * 0.4, s * 0.5, s * 0.6, s * 0.2, s * 0.85, s * 0.75);
+      ctx.stroke();
+      ctx.strokeStyle = '#a83a2a';
+      ctx.beginPath();
+      ctx.moveTo(s * 0.7, s * 0.65); ctx.lineTo(s * 0.82, s * 0.77);
+      ctx.moveTo(s * 0.82, s * 0.65); ctx.lineTo(s * 0.7, s * 0.77);
+      ctx.stroke();
+    }, 64);
+
+    const goldTex = makeTexture((ctx, s) => {
+      const grad = ctx.createLinearGradient(0, 0, s, s);
+      grad.addColorStop(0, '#fae09b');
+      grad.addColorStop(0.5, '#d4a353');
+      grad.addColorStop(1, '#926722');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = 'rgba(90, 58, 12, 0.38)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(s * 0.5, s * 0.5, (i + 1) * s * 0.12, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }, 64);
+
+    // Carved weathered sandstone / limestone blocks for archaeological ruins
+    const graniteTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#7b6c5a';
+      ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 16) {
+        ctx.fillStyle = `rgba(${105 + Math.sin(y * 0.2) * 14}, ${92 + Math.sin(y * 0.2) * 12}, 75, 0.45)`;
+        ctx.fillRect(0, y, s, 14);
+        ctx.fillStyle = 'rgba(35, 28, 22, 0.35)';
+        ctx.fillRect(0, y + 14, s, 2);
+      }
+      for (let i = 0; i < 360; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(30,24,18,0.2)' : 'rgba(235,220,198,0.12)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, 128);
+
+    const mossRockTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#5e5549';
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = Math.random() < 0.42 ? 'rgba(72, 102, 54, 0.48)' : (Math.random() < 0.5 ? 'rgba(35, 30, 24, 0.28)' : 'rgba(145, 132, 112, 0.15)');
+        ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+      }
+    }, 128);
+
+    const runeTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#433930';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = '#d8aa58';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.36, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s / 2, s / 2, s * 0.22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 0.22, s * 0.22); ctx.lineTo(s * 0.78, s * 0.78);
+      ctx.moveTo(s * 0.78, s * 0.22); ctx.lineTo(s * 0.22, s * 0.78);
+      ctx.moveTo(s * 0.5, s * 0.08); ctx.lineTo(s * 0.5, s * 0.92);
+      ctx.moveTo(s * 0.08, s * 0.5); ctx.lineTo(s * 0.92, s * 0.5);
+      ctx.stroke();
+    }, 128);
+
+    const magmaTex = makeTexture((ctx, s) => {
+      ctx.fillStyle = '#291712';
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = '#ff5722';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath(); let x = Math.random() * s, y = Math.random() * s; ctx.moveTo(x, y);
+        for (let j = 0; j < 3; j++) { x += (Math.random() - 0.5) * 25; y += (Math.random() - 0.5) * 25; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    }, 128);
+
+    const matGranite = new THREE.MeshStandardMaterial({ map: graniteTex, roughness: 0.9, metalness: 0.08, flatShading: true });
+    const matMossRock = new THREE.MeshStandardMaterial({ map: mossRockTex, roughness: 0.93, flatShading: true });
+    const matRuneStone = new THREE.MeshStandardMaterial({ map: runeTex, roughness: 0.68, emissive: 0x3b2c12, flatShading: true });
+    const matGold = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xdeb160, metalness: 0.78, roughness: 0.32 });
+    const matDarkStone = new THREE.MeshStandardMaterial({ color: 0x38322c, roughness: 0.94, flatShading: true });
+    const matMoving = new THREE.MeshStandardMaterial({ color: 0x5c7c88, roughness: 0.7, emissive: 0x182b34, flatShading: true });
+    const matCrumble = new THREE.MeshStandardMaterial({ color: 0x9c6e54, roughness: 0.92, flatShading: true });
+    const matSpeedBoost = new THREE.MeshStandardMaterial({ color: 0x3da89c, roughness: 0.42, metalness: 0.55, emissive: 0x124740, flatShading: true });
+    const matBounce = new THREE.MeshStandardMaterial({ color: 0xd98e32, roughness: 0.45, metalness: 0.65, emissive: 0x4d2c08, flatShading: true });
+    const matSpike = new THREE.MeshStandardMaterial({ color: 0x6e2420, roughness: 0.5, metalness: 0.72, flatShading: true });
+    const matCosmic = new THREE.MeshStandardMaterial({ color: 0x4a7b8c, roughness: 0.32, metalness: 0.65, emissive: 0x1c4352, flatShading: true });
+    const matMagmaHot = new THREE.MeshStandardMaterial({ map: magmaTex, color: 0xff4518, emissive: 0xb52b00, emissiveIntensity: 0.9, roughness: 0.7, flatShading: true });
+    const matMagmaWarn = new THREE.MeshStandardMaterial({ map: magmaTex, color: 0xeb9238, emissive: 0x662705, emissiveIntensity: 0.55, roughness: 0.7, flatShading: true });
+    const matMagmaCool = new THREE.MeshStandardMaterial({ color: 0x2e2724, roughness: 0.95, flatShading: true });
+    const matTreeBark = new THREE.MeshStandardMaterial({ color: 0x4d3a2b, roughness: 0.95, flatShading: true });
+    const matFoliage = new THREE.MeshStandardMaterial({ color: 0x435e3a, roughness: 0.88, flatShading: true });
+    const matFoliageLight = new THREE.MeshStandardMaterial({ color: 0x587549, roughness: 0.85, flatShading: true });
+    const matWoodCrate = new THREE.MeshStandardMaterial({ color: 0x735235, roughness: 0.88, flatShading: true });
+
+    /* =========================================================================
+       4. STONE GEOMETRY
+       ========================================================================= */
+    function createRuggedStoneGeometry(w, h, d) {
+      const geo = new THREE.BoxGeometry(w, h, d, Math.max(4, Math.round(w * 1.4)), Math.max(3, Math.round(h * 2.0)), Math.max(4, Math.round(d * 1.4)));
+      const pos = geo.attributes.position;
+      const halfW = w / 2, halfH = h / 2, halfD = d / 2;
+      for (let i = 0; i < pos.count; i++) {
+        let px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+        const isTop = Math.abs(py - halfH) < 0.04;
+        const isBottom = Math.abs(py + halfH) < 0.04;
+        const n1 = Math.sin(px * 1.6 + pz * 1.3) * Math.cos(py * 2.2 + pz * 0.9);
+        const n2 = Math.sin(px * 3.4 - py * 3.0) * Math.cos(pz * 3.1);
+        if (isTop) {
+          // keep the walkable surface almost flush with the collider (max 0.15 m rounding on the rim)
+          const edgeDist = Math.min(halfW - Math.abs(px), halfD - Math.abs(pz));
+          if (edgeDist < 0.4) py -= (0.4 - edgeDist) * 0.25 + Math.abs(n2) * 0.04;
+          else py += n1 * 0.02;
+        } else if (isBottom) {
+          const centerDist = Math.hypot(px, pz) / Math.hypot(halfW, halfD);
+          const undercut = (1.0 - centerDist) * (h * 0.85) + (n1 + n2 * 0.5) * (h * 0.35);
+          py -= Math.max(0, undercut);
+        } else {
+          const sideNoise = (n1 * 0.24 + n2 * 0.12) * Math.min(w, d) * 0.2;
+          const angle = Math.atan2(pz, px);
+          px += Math.cos(angle) * sideNoise; pz += Math.sin(angle) * sideNoise;
+          const strata = Math.sin(py * 5.5) * 0.08;
+          px += Math.cos(angle) * strata; pz += Math.sin(angle) * strata;
+        }
+        pos.setXYZ(i, px, py, pz);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const sharedPebbleGeo = new THREE.DodecahedronGeometry(1.0, 0);
+
+    function createStoneMesh(w, h, d, material, hasRunes = false) {
+      const group = new THREE.Group();
+      const mainMesh = new THREE.Mesh(createRuggedStoneGeometry(w, h, d), material);
+      mainMesh.castShadow = true; mainMesh.receiveShadow = true;
+      group.add(mainMesh);
+
+      const pebbleCount = Math.floor(Math.min(w, d) * 1.5);
+      for (let i = 0; i < pebbleCount; i++) {
+        const pSize = 0.1 + Math.random() * 0.16;
+        const pebble = new THREE.Mesh(sharedPebbleGeo, matDarkStone);
+        pebble.scale.setScalar(pSize);
+        const ang = Math.random() * Math.PI * 2;
+        const r = (Math.min(w, d) / 2) * (0.8 + Math.random() * 0.2);
+        pebble.position.set(Math.cos(ang) * r, h / 2 - 0.03, Math.sin(ang) * r);
+        pebble.rotation.set(Math.random(), Math.random(), Math.random());
+        pebble.castShadow = false;
+        pebble.receiveShadow = true;
+        group.add(pebble);
+      }
+      let runeMesh = null;
+      if (hasRunes) {
+        runeMesh = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w, d) * 0.7, Math.min(w, d) * 0.7), matRuneStone);
+        runeMesh.rotation.x = -Math.PI / 2;
+        runeMesh.position.y = h / 2 + 0.02;
+        group.add(runeMesh);
+      }
+      return { group, mainMesh, runeMesh };
+    }
+
+    /* =========================================================================
+       5. REALISTIC ARCHAEOLOGICAL ENVIRONMENT
+       ========================================================================= */
+    const windSwayObjects = [];
+    const mistPlanes = [];
+    const torchLights = [];
+
+    // --- Sky dome: golden-hour mountain sunset + drifting clouds + warm sun ---
+    const skyGroup = new THREE.Group();
+    scene.add(skyGroup);
+    let skyUniforms = { uTime: { value: 0 } };
+    (function createSky() {
+      const mat = new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        uniforms: skyUniforms,
+        vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: [
+          'precision mediump float;',
+          'uniform float uTime;',
+          'varying vec3 vDir;',
+          'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+          'float noise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y); }',
+          'float fbm(vec2 p){ float v = 0.0; float a = 0.5; for(int i=0;i<3;i++){ v += a*noise(p); p *= 2.02; a *= 0.5; } return v; }',
+          'void main(){',
+          '  vec3 d = normalize(vDir); float h = d.y;',
+          '  vec3 horizon = vec3(0.86, 0.56, 0.36);',
+          '  vec3 mid = vec3(0.32, 0.38, 0.48);',
+          '  vec3 top = vec3(0.11, 0.16, 0.24);',
+          '  vec3 col = mix(horizon, mid, smoothstep(0.0, 0.28, h));',
+          '  col = mix(col, top, smoothstep(0.22, 0.85, h));',
+          '  if (h < 0.0) col = mix(vec3(0.18, 0.14, 0.12), horizon * 0.65, smoothstep(-0.35, 0.0, h));',
+          '  vec3 sunDir = normalize(vec3(-0.28, 0.18, -0.94));',
+          '  float s = max(dot(d, sunDir), 0.0);',
+          '  col += vec3(1.0, 0.78, 0.45) * pow(s, 14.0) * 0.50;',
+          '  col += vec3(1.0, 0.94, 0.78) * pow(s, 420.0) * 1.45;',
+          '  if (h > 0.02) {',
+          '    vec2 uv = d.xz / (h + 0.18) * 1.15 + vec2(uTime * 0.008, uTime * 0.003);',
+          '    float c = fbm(uv);',
+          '    float cloudMask = smoothstep(0.46, 0.78, c) * smoothstep(0.02, 0.16, h) * (1.0 - smoothstep(0.55, 0.9, h));',
+          '    vec3 cloudCol = mix(vec3(0.88, 0.72, 0.56), vec3(1.0, 0.88, 0.72), pow(s, 3.0));',
+          '    col = mix(col, cloudCol, cloudMask * 0.42);',
+          '  }',
+          '  gl_FragColor = vec4(col, 1.0);',
+          '}'
+        ].join('\n')
+      });
+      skyGroup.add(new THREE.Mesh(new THREE.SphereGeometry(800, 32, 16), mat));
+    })();
+
+    // Distant multi-layered mountain range surrounding the valley
+    (function createDistantMountains() {
+      const g = new THREE.Group();
+      const matFar = new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.96, flatShading: true });
+      const matMid = new THREE.MeshStandardMaterial({ color: 0x4d4339, roughness: 0.94, flatShading: true });
+      for (let i = 0; i < 42; i++) {
+        const angle = (i / 42) * Math.PI * 2;
+        const isInner = i % 2 === 0;
+        const dist = isInner ? (230 + Math.random() * 65) : (320 + Math.random() * 110);
+        const ph = isInner ? (65 + Math.random() * 75) : (100 + Math.random() * 115);
+        const pw = isInner ? (36 + Math.random() * 32) : (48 + Math.random() * 44);
+        const geo = new THREE.ConeGeometry(pw, ph, 6);
+        const pos = geo.attributes.position;
+        for (let j = 0; j < pos.count; j++) {
+          if (pos.getY(j) < ph / 2) {
+            pos.setX(j, pos.getX(j) + (Math.random() - 0.5) * 12);
+            pos.setZ(j, pos.getZ(j) + (Math.random() - 0.5) * 12);
+          }
+        }
+        geo.computeVertexNormals();
+        const m = new THREE.Mesh(geo, isInner ? matMid : matFar);
+        m.position.set(Math.cos(angle) * dist, ph / 2 - 36, Math.sin(angle) * dist);
+        g.add(m);
+      }
+      g.position.set(0, 0, -110);
+      scene.add(g);
+    })();
+
+    // Helper: Gnarled cliffside pine/cypress tree
+    function createRuinTree(scale = 1, parent = scene) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.24 * scale, 2.2 * scale, 6), matTreeBark);
+      trunk.position.y = 1.1 * scale;
+      trunk.rotation.z = (Math.random() - 0.5) * 0.14;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      const crown = new THREE.Group();
+      crown.position.y = 2.0 * scale;
+      const tiers = [
+        { r: 1.05 * scale, h: 1.5 * scale, y: 0.2 * scale, mat: matFoliage },
+        { r: 0.82 * scale, h: 1.3 * scale, y: 1.05 * scale, mat: matFoliageLight },
+        { r: 0.52 * scale, h: 1.05 * scale, y: 1.8 * scale, mat: matFoliage }
+      ];
+      tiers.forEach(t => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 7), t.mat);
+        cone.position.y = t.y;
+        cone.castShadow = true;
+        crown.add(cone);
+      });
+      tree.add(crown);
+      parent.add(tree);
+      windSwayObjects.push({ obj: crown, phase: Math.random() * Math.PI * 2, amp: 0.045, speed: 1.6 + Math.random() * 0.6 });
+      return tree;
+    }
+
+    // Helper: Wind-swaying grass/fern cluster
+    function createGrassTuft(x, y, z, scale = 1, parent = scene) {
+      const tuft = new THREE.Group();
+      tuft.position.set(x, y, z);
+      for (let i = 0; i < 4; i++) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.55 * scale, 4), i % 2 === 0 ? matFoliage : matFoliageLight);
+        const a = (i / 4) * Math.PI * 2 + Math.random() * 0.5;
+        blade.position.set(Math.cos(a) * 0.12 * scale, 0.25 * scale, Math.sin(a) * 0.12 * scale);
+        blade.rotation.z = Math.cos(a) * 0.3;
+        blade.rotation.x = Math.sin(a) * 0.3;
+        tuft.add(blade);
+      }
+      parent.add(tuft);
+      windSwayObjects.push({ obj: tuft, phase: Math.random() * Math.PI * 2, amp: 0.09, speed: 2.3 + Math.random() * 0.8 });
+      return tuft;
+    }
+
+    // Helper: Weathered ancient stone column (broken or intact)
+    function createRuinedColumn(x, y, z, height = 4.2, broken = false) {
+      const colGroup = new THREE.Group();
+      colGroup.position.set(x, y, z);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 1.3), matGranite);
+      base.position.y = 0.22;
+      base.castShadow = true; base.receiveShadow = true;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, height, 10), matGranite);
+      shaft.position.y = 0.45 + height / 2;
+      shaft.castShadow = true; shaft.receiveShadow = true;
+      colGroup.add(base, shaft);
+      if (!broken) {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.4, 1.25), matGranite);
+        cap.position.y = 0.45 + height + 0.2;
+        cap.castShadow = true;
+        colGroup.add(cap);
+      } else {
+        shaft.rotation.z = (Math.random() - 0.5) * 0.08;
+      }
+      scene.add(colGroup);
+      return colGroup;
+    }
+
+    // Canyon cliffs, ruined monoliths, ancient temple arches, and cliffside trees (safely flanking the course)
+    (function createCanyonRuinsAndCliffs() {
+      for (let i = 0; i < 24; i++) {
+        const side = i % 2 === 0 ? 1 : -1;
+        const x = side * (36 + Math.random() * 68);
+        const z = 32 - i * 11 - Math.random() * 8;
+        const y = -8 + Math.random() * 26;
+
+        // Rocky cliff outcrop
+        const rockH = 14 + Math.random() * 26;
+        const rockW = 7 + Math.random() * 9;
+        const cliff = new THREE.Mesh(new THREE.CylinderGeometry(rockW * 0.55, rockW, rockH, 7), i % 3 === 0 ? matMossRock : matDarkStone);
+        cliff.position.set(x, y - rockH * 0.4, z);
+        cliff.rotation.y = Math.random() * Math.PI;
+        scene.add(cliff);
+
+        // Top some outcrops with ancient ruin columns or trees
+        const topY = y + rockH * 0.1;
+        if (i % 3 === 0) {
+          const tree = createRuinTree(1.3 + Math.random() * 0.9);
+          tree.position.set(x + (Math.random() - 0.5) * 2, topY, z + (Math.random() - 0.5) * 2);
+        } else if (i % 3 === 1) {
+          createRuinedColumn(x - 1.5, topY, z, 3.8 + Math.random() * 2.5, true);
+          createRuinedColumn(x + 1.5, topY, z, 4.6 + Math.random() * 2.0, false);
+        }
+      }
+
+      // Monumental ruined stone archways framing the distant canyon vista
+      [-1, 1].forEach((side, idx) => {
+        const arch = new THREE.Group();
+        arch.position.set(side * 42, 6 + idx * 4, -55 - idx * 65);
+        arch.rotation.y = side * -0.45;
+        const p1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 16, 2.2), matGranite);
+        p1.position.set(-4.5, 8, 0);
+        const p2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 16, 2.2), matGranite);
+        p2.position.set(4.5, 8, 0);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(12.5, 2.0, 2.6), matMossRock);
+        lintel.position.set(0, 16.5, 0);
+        arch.add(p1, p2, lintel);
+        scene.add(arch);
+      });
+    })();
+
+    // Layered drifting valley mist ribbons deep below the stone path
+    (function createCanyonMistDeck() {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xc9b49c, transparent: true, opacity: 0.16, depthWrite: false });
+      for (let i = 0; i < 20; i++) {
+        const p = new THREE.Mesh(new THREE.CircleGeometry(28 + Math.random() * 26, 14), mat);
+        p.rotation.x = -Math.PI / 2;
+        const bx = (Math.random() - 0.5) * 130;
+        const by = -18 - Math.random() * 14;
+        const bz = 20 - Math.random() * 280;
+        p.position.set(bx, by, bz);
+        scene.add(p);
+        mistPlanes.push({ mesh: p, baseX: bx, phase: Math.random() * Math.PI * 2, speed: 0.15 + Math.random() * 0.2 });
+      }
+    })();
+
+    // Warm sunlit floating dust motes
+    const particleCount = 360;
+    const particleGeo = new THREE.BufferGeometry();
+    const particlePositions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount * 3; i += 3) {
+      particlePositions[i] = (Math.random() - 0.5) * 65;
+      particlePositions[i + 1] = -4 + Math.random() * 44;
+      particlePositions[i + 2] = 32 - Math.random() * 290;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    const particleSystem = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: 0xffe2a8, size: 0.32, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending }));
+    scene.add(particleSystem);
+
+    // Dust puffs (jump / landing)
+    const dustPool = [];
+    (function createDust() {
+      const geo = new THREE.SphereGeometry(0.14, 6, 6);
+      for (let i = 0; i < 40; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0xdccbb0, transparent: true, opacity: 0, depthWrite: false });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.visible = false;
+        scene.add(mesh);
+        dustPool.push({ mesh, vel: new THREE.Vector3(), life: 0, max: 0.5 });
+      }
+    })();
+    let dustIdx = 0;
+    function puff(x, y, z, n, spd) {
+      for (let i = 0; i < n; i++) {
+        const d = dustPool[dustIdx++ % dustPool.length];
+        const a = Math.random() * Math.PI * 2;
+        d.mesh.position.set(x + Math.cos(a) * 0.3, y + 0.05, z + Math.sin(a) * 0.3);
+        d.vel.set(Math.cos(a) * spd * (0.5 + Math.random()), 0.4 + Math.random() * 0.8, Math.sin(a) * spd * (0.5 + Math.random()));
+        d.life = d.max = 0.35 + Math.random() * 0.25;
+        d.mesh.visible = true;
+      }
+    }
+    function updateDust(dt) {
+      for (const d of dustPool) {
+        if (d.life <= 0) continue;
+        d.life -= dt;
+        if (d.life <= 0) { d.mesh.visible = false; continue; }
+        d.mesh.position.addScaledVector(d.vel, dt);
+        d.vel.multiplyScalar(0.94);
+        const k = d.life / d.max;
+        d.mesh.material.opacity = k * 0.55;
+        d.mesh.scale.setScalar(1 + (1 - k) * 1.6);
+      }
+    }
+
+    /* =========================================================================
+       6. MAIN CHARACTER — ELDERLY MALE ARCHAEOLOGIST (DR. ALDRIC VANE, ~65 YRS)
+       ========================================================================= */
+    const matArchSkin = new THREE.MeshStandardMaterial({ map: archSkinTex, roughness: 0.58, metalness: 0.04 });
+    const matArchFace = new THREE.MeshStandardMaterial({ map: archFaceTex, roughness: 0.58, metalness: 0.04 });
+    const matArchHair = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.85, metalness: 0.05 });
+    const matArchJacket = new THREE.MeshStandardMaterial({ map: archJacketTex, roughness: 0.82, metalness: 0.05 });
+    const matArchShirt = new THREE.MeshStandardMaterial({ color: 0xe6dac3, roughness: 0.85, metalness: 0.02 });
+    const matArchTrousers = new THREE.MeshStandardMaterial({ map: archTrousersTex, roughness: 0.86, metalness: 0.04 });
+    const matArchLeather = new THREE.MeshStandardMaterial({ map: archLeatherTex, roughness: 0.65, metalness: 0.12 });
+    const matArchHat = new THREE.MeshStandardMaterial({ map: archHatTex, roughness: 0.84, metalness: 0.04 });
+    const matArchPack = new THREE.MeshStandardMaterial({ color: 0x5c4932, roughness: 0.88, metalness: 0.05 });
+    const matArchMap = new THREE.MeshStandardMaterial({ map: archMapTex, roughness: 0.8, metalness: 0.02 });
+    const matArchBrass = new THREE.MeshStandardMaterial({ map: goldTex, color: 0xd9aa52, roughness: 0.32, metalness: 0.82 });
+    const matArchSteel = new THREE.MeshStandardMaterial({ color: 0x9aa4ad, roughness: 0.35, metalness: 0.85 });
+
+    function build3DArchaeologist() {
+      const root = new THREE.Group();
+
+      // Hips & Pelvis (ground alignment maintained at y = 1.05)
+      const hips = new THREE.Group();
+      hips.position.y = 1.05;
+      root.add(hips);
+
+      // Cargo trousers pelvis
+      const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.24, 10), matArchTrousers);
+      pelvis.position.y = -0.01;
+      pelvis.castShadow = true;
+      hips.add(pelvis);
+
+      // Sturdy leather belt + brass buckle
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.252, 0.252, 0.07, 10), matArchLeather);
+      belt.position.y = 0.08;
+      hips.add(belt);
+
+      const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.075, 0.04), matArchBrass);
+      beltBuckle.position.set(0, 0.08, 0.245);
+      hips.add(beltBuckle);
+
+      // Field leather pouch & brass compass case on right hip
+      const hipPouch = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.13), matArchLeather);
+      hipPouch.position.set(0.26, 0.01, 0.02);
+      hipPouch.castShadow = true;
+      hips.add(hipPouch);
+
+      // Spine & Torso
+      const spine = new THREE.Group();
+      hips.add(spine);
+
+      // Cream expedition shirt under-layer
+      const shirtBody = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.23, 0.44, 10), matArchShirt);
+      shirtBody.position.y = 0.30;
+      shirtBody.castShadow = true;
+      spine.add(shirtBody);
+
+      // Khaki / brown adventure jacket lower coat tails
+      const jacketBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.18), matArchJacket);
+      jacketBack.position.set(0, 0.26, -0.08);
+      jacketBack.castShadow = true;
+      spine.add(jacketBack);
+
+      for (let side of [-1, 1]) {
+        const jacketPanel = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.16), matArchJacket);
+        jacketPanel.position.set(side * 0.14, 0.26, 0.09);
+        jacketPanel.castShadow = true;
+        spine.add(jacketPanel);
+
+        // Lower jacket pockets
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.03), matArchJacket);
+        pocket.position.set(side * 0.15, 0.16, 0.175);
+        spine.add(pocket);
+      }
+
+      // Chest group
+      const chest = new THREE.Group();
+      chest.position.y = 0.48;
+      spine.add(chest);
+
+      const chestShirt = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.245, 0.34, 10), matArchShirt);
+      chestShirt.position.y = 0.14;
+      chestShirt.castShadow = true;
+      chest.add(chestShirt);
+
+      // Jacket shoulders & open front lapels
+      const jacketShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 0.29), matArchJacket);
+      jacketShoulder.position.set(0, 0.18, -0.02);
+      jacketShoulder.castShadow = true;
+      chest.add(jacketShoulder);
+
+      for (let side of [-1, 1]) {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.11), matArchJacket);
+        lapel.position.set(side * 0.15, 0.14, 0.13);
+        lapel.rotation.z = side * 0.12;
+        chest.add(lapel);
+
+        const brassBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 6), matArchBrass);
+        brassBtn.rotation.x = Math.PI / 2;
+        brassBtn.position.set(side * 0.14, 0.09, 0.19);
+        chest.add(brassBtn);
+      }
+
+      // Shirt collar V-neck
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 10), matArchShirt);
+      collar.position.set(0, 0.30, 0.04);
+      collar.rotation.x = Math.PI * 0.46;
+      chest.add(collar);
+
+      // Crossbody leather satchel strap + brass explorer compass clipped on chest
+      const satchelStrap = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.62, 0.31), matArchLeather);
+      satchelStrap.position.set(0, 0.08, 0.01);
+      satchelStrap.rotation.z = 0.62;
+      chest.add(satchelStrap);
+
+      const chestCompass = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 10), matArchBrass);
+      chestCompass.rotation.x = Math.PI / 2;
+      chestCompass.position.set(-0.08, 0.16, 0.175);
+      chest.add(chestCompass);
+
+      // ================= ARCHAEOLOGIST BACKPACK & EQUIPMENT =================
+      const backpack = new THREE.Group();
+      backpack.position.set(0, 0.12, -0.25);
+      chest.add(backpack);
+
+      const packBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.22), matArchPack);
+      packBody.castShadow = true;
+      backpack.add(packBody);
+
+      const packFlap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.15, 0.24), matArchLeather);
+      packFlap.position.set(0, 0.15, 0);
+      packFlap.castShadow = true;
+      backpack.add(packFlap);
+
+      for (let side of [-1, 1]) {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.02), matArchLeather);
+        strap.position.set(side * 0.1, 0.02, -0.115);
+        const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, 0.03), matArchBrass);
+        buckle.position.set(side * 0.1, 0.04, -0.12);
+        backpack.add(strap, buckle);
+      }
+
+      // Rolled parchment expedition map strapped across top of backpack
+      const rolledMap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 10), matArchMap);
+      rolledMap.rotation.z = Math.PI / 2;
+      rolledMap.position.set(0, 0.26, 0);
+      rolledMap.castShadow = true;
+      backpack.add(rolledMap);
+
+      // Brass canteen on left side of pack
+      const canteen = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.15, 8), matArchBrass);
+      canteen.position.set(-0.22, -0.05, 0);
+      backpack.add(canteen);
+
+      // Archaeologist's rock hammer / pick strapped diagonally on back
+      const pickGroup = new THREE.Group();
+      pickGroup.position.set(0.14, 0.05, -0.13);
+      pickGroup.rotation.z = -0.45;
+      const pickHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.48, 6), matArchLeather);
+      const pickHead = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.035), matArchSteel);
+      pickHead.position.y = 0.22;
+      pickGroup.add(pickHandle, pickHead);
+      backpack.add(pickGroup);
+
+      // ================= HEAD, ELDERLY FACE, SPECTACLES & EXPLORER HAT =================
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.14, 8), matArchSkin);
+      neck.position.y = 0.36;
+      chest.add(neck);
+
+      const head = new THREE.Group();
+      head.position.y = 0.18;
+      neck.add(head);
+
+      // Cranium
+      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), matArchSkin);
+      cranium.position.set(0, 0.02, 0.01);
+      cranium.scale.set(0.92, 1.04, 0.98);
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      // Textured face front
+      const faceMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.202, 0.195, 0.28, 12, 1, false, -Math.PI * 0.42, Math.PI * 0.84), matArchFace);
+      faceMesh.position.set(0, 0.02, 0.01);
+      head.add(faceMesh);
+
+      // Nose
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.09, 5), matArchSkin);
+      nose.position.set(0, 0.01, 0.205);
+      nose.rotation.x = Math.PI * 0.38;
+      head.add(nose);
+
+      // Ears
+      for (let side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), matArchSkin);
+        ear.scale.set(0.55, 1.1, 0.8);
+        ear.position.set(side * 0.19, 0.01, 0);
+        head.add(ear);
+      }
+
+      // Silver-grey hair around temples and back of head (60-70 years old)
+      const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.206, 10, 8, 0, Math.PI * 2, 0.35, Math.PI * 0.55), matArchHair);
+      backHair.position.set(0, 0.03, -0.02);
+      backHair.rotation.y = Math.PI;
+      head.add(backHair);
+
+      for (let side of [-1, 1]) {
+        const sideburn = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.12, 0.09), matArchHair);
+        sideburn.position.set(side * 0.175, 0.02, 0.01);
+        head.add(sideburn);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.024, 0.03), matArchHair);
+        brow.position.set(side * 0.068, 0.078, 0.185);
+        brow.rotation.z = -side * 0.08;
+        head.add(brow);
+      }
+
+      // Silver-white sculpted moustache & neatly trimmed explorer beard
+      const moustache = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.036, 0.05), matArchHair);
+      moustache.position.set(0, -0.052, 0.185);
+      head.add(moustache);
+
+      const beard = new THREE.Mesh(new THREE.SphereGeometry(0.135, 8, 8), matArchHair);
+      beard.scale.set(1.05, 0.85, 0.8);
+      beard.position.set(0, -0.105, 0.09);
+      head.add(beard);
+
+      // Brass-rimmed explorer spectacles
+      const glassesGroup = new THREE.Group();
+      glassesGroup.position.set(0, 0.038, 0.195);
+      for (let side of [-1, 1]) {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.006, 6, 12), matArchBrass);
+        rim.position.x = side * 0.062;
+        glassesGroup.add(rim);
+      }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.008, 0.008), matArchBrass);
+      glassesGroup.add(bridge);
+      head.add(glassesGroup);
+
+      // Vintage Explorer Hat (weathered safari / fedora hat with leather hatband)
+      const hatGroup = new THREE.Group();
+      hatGroup.position.set(0, 0.175, 0.01);
+      hatGroup.rotation.x = -0.06;
+      head.add(hatGroup);
+
+      const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.37, 0.028, 16), matArchHat);
+      hatBrim.scale.set(0.95, 1, 1.08);
+      hatBrim.castShadow = true;
+      hatGroup.add(hatBrim);
+
+      const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.21, 0.17, 12), matArchHat);
+      hatCrown.position.y = 0.09;
+      hatCrown.castShadow = true;
+      hatGroup.add(hatCrown);
+
+      const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.213, 0.04, 12), matArchLeather);
+      hatBand.position.y = 0.032;
+      hatGroup.add(hatBand);
+
+      const hatBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, 0.02), matArchBrass);
+      hatBuckle.position.set(0.19, 0.035, 0.08);
+      hatBuckle.rotation.y = 1.1;
+      hatGroup.add(hatBuckle);
+
+      // ================= ARMS & HANDS =================
+      function buildArm(isLeft) {
+        const side = isLeft ? -1 : 1;
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * 0.32, 0.24, -0.01);
+        chest.add(shoulder);
+
+        const sleeveUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.078, 0.30, 8), matArchJacket);
+        sleeveUpper.position.y = -0.15;
+        sleeveUpper.castShadow = true;
+        shoulder.add(sleeveUpper);
+
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.084, 0.084, 0.05, 8), matArchJacket);
+        cuff.position.y = -0.28;
+        shoulder.add(cuff);
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.30;
+        shoulder.add(elbow);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.27, 8), matArchSkin);
+        forearm.position.y = -0.135;
+        forearm.castShadow = true;
+        elbow.add(forearm);
+
+        if (isLeft) {
+          const watch = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.03, 8), matArchLeather);
+          watch.position.y = -0.23;
+          elbow.add(watch);
+        }
+
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.10, 0.055), matArchSkin);
+        hand.position.y = -0.30;
+        hand.castShadow = true;
+        elbow.add(hand);
+
+        return { shoulder, elbow, hand };
+      }
+
+      const leftArm = buildArm(true);
+      const rightArm = buildArm(false);
+
+      // Mini Lost Solar Relic shown in right hand during victory animation
+      const victoryRelic = new THREE.Group();
+      victoryRelic.position.set(0, -0.36, 0.06);
+      victoryRelic.visible = false;
+      const vrCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), matArchBrass);
+      const vrRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.022, 6, 16), matArchBrass);
+      victoryRelic.add(vrCore, vrRing);
+      rightArm.hand.add(victoryRelic);
+
+      // ================= LEGS, CARGO TROUSERS & EXPLORER BOOTS =================
+      function buildLeg(isLeft) {
+        const side = isLeft ? -1 : 1;
+        const hip = new THREE.Group();
+        hip.position.set(side * 0.155, -0.10, 0);
+        hips.add(hip);
+
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.115, 0.44, 8), matArchTrousers);
+        thigh.position.y = -0.22;
+        thigh.castShadow = true;
+        hip.add(thigh);
+
+        // Side cargo pocket on thigh
+        const cargoPocket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.12), matArchTrousers);
+        cargoPocket.position.set(side * 0.125, -0.22, 0.01);
+        hip.add(cargoPocket);
+
+        const knee = new THREE.Group();
+        knee.position.y = -0.44;
+        hip.add(knee);
+
+        const shinTrouser = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.28, 8), matArchTrousers);
+        shinTrouser.position.y = -0.14;
+        shinTrouser.castShadow = true;
+        knee.add(shinTrouser);
+
+        // Heavy laced brown leather explorer boot
+        const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.09, 0.18, 8), matArchLeather);
+        bootShaft.position.y = -0.35;
+        bootShaft.castShadow = true;
+        knee.add(bootShaft);
+
+        const bootFoot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.26), matArchLeather);
+        bootFoot.position.set(0, -0.46, 0.05);
+        bootFoot.castShadow = true;
+        knee.add(bootFoot);
+
+        const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.138, 0.03, 0.27), matDarkStone);
+        bootSole.position.set(0, -0.505, 0.05);
+        knee.add(bootSole);
+
+        return { hip, knee };
+      }
+
+      const leftLeg = buildLeg(true);
+      const rightLeg = buildLeg(false);
+
+      return {
+        root, hips, spine, chest, head, hatGroup,
+        leftLeg, rightLeg, leftArm, rightArm,
+        backpack, victoryRelic
+      };
+    }
+    const archaeologist3D = build3DArchaeologist();
+    scene.add(archaeologist3D.root);
+
+    const landingDecalMat = new THREE.MeshBasicMaterial({ color: 0xf4d28b, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+    const landingDecal = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.65, 24), landingDecalMat);
+    landingDecal.rotation.x = -Math.PI / 2;
+    scene.add(landingDecal);
+
+    /* =========================================================================
+       7. PHYSICS CONSTANTS & PLAYER STATE
+       ========================================================================= */
+    const C = {
+      walk: 4.4, sprint: 7.2, crouch: 2.2, boost: 10.5,
+      groundAccel: 42, groundBrake: 55, airAccel: 14, airDrag: 1.5,
+      jump: 10.2, crouchJump: 7.2, gravUp: 24, gravDown: 36, terminal: -30,
+      coyote: 0.12, buffer: 0.14,
+      radius: 0.4,   // wall radius
+      foot: 0.38,    // ground-support radius
+      step: 0.5      // max step height
+    };
+
+    const player = {
+      pos: new THREE.Vector3(0, 2.5, 23),
+      vel: new THREE.Vector3(),
+      platVel: new THREE.Vector3(),
+      facingYaw: Math.PI, bankAngle: 0,
+      onGround: true, crouching: false, sprinting: false,
+      hearts: 3, maxHearts: 3, iFrames: 0,
+      coyote: 0, jumpBuffer: 0, canCut: false, mJumpHeld: false,
+      freeze: 0, animTime: 0, gait: 0, lastStepIdx: 0, landingSquat: 0,
+      interactTimer: 0, victoryTimer: 0,
+      glideTimer: 0, speedBoostTimer: 0, maxStone: 0,
+      currentStandingBlock: null, lastGroundBlock: null, lastSafe: { stone: null, ox: 0, oz: 0 }
+    };
+
+    const cameraRig = {
+      yaw: 0, pitch: 0.24, dist: 5.8, sensitivity: 1.0,
+      target: new THREE.Vector3(0, 4, 23),
+      pos: new THREE.Vector3(0, 6, 29)
+    };
+
+    /* =========================================================================
+       8. STEPPING STONE COURSE (23 stones, evenly calibrated gaps)
+       ========================================================================= */
+    const colliders = [];
+    const steppingStones = [];
+    let stoneCounter = 0;
+    let worldTime = 0;
+
+    function pickMaterial(type) {
+      switch (type) {
+        case 'crumble': return matCrumble;
+        case 'moving': case 'orbit': return matMoving;
+        case 'speed': case 'pulse': return matSpeedBoost;
+        case 'bounce': case 'spring': return matBounce;
+        case 'phase': return matCosmic.clone();
+        case 'cosmic': return matCosmic;
+        case 'magma': return matMagmaCool;
+        case 'spike': return matSpike;
+        case 'gyro': return matRuneStone;
+        case 'conveyor': case 'crush': return matDarkStone;
+        case 'sanctuary': case 'astra': return matGold;
+        default: return matGranite;
+      }
+    }
+
+    // Place / move a stone: x,z = centre, top = walkable surface height
+    function setStone(s, x, top, z, sc = 1) {
+      s.group.position.set(x, top - s.h / 2, z);
+      if (sc !== s.scale) { s.group.scale.set(sc, 1, sc); s.scale = sc; }
+      const hw = s.w * sc / 2, hd = s.d * sc / 2;
+      s.min.set(x - hw, top - s.h, z - hd);
+      s.max.set(x + hw, top, z + hd);
+    }
+
+    function addStone(cfg) {
+      const { type, name, desc, x, top, z, w, d, h = 1.4, opts = {} } = cfg;
+      const mat = pickMaterial(type);
+      if (type === 'phase') { mat.transparent = true; }
+      const { group, mainMesh, runeMesh } = createStoneMesh(w, h, d, mat, !!opts.hasRunes);
+      scene.add(group);
+      const s = {
+        id: opts.noId ? 0 : ++stoneCounter, name, logicDesc: desc, type, w, h, d, opts,
+        group, mainMesh, runeMesh,
+        min: new THREE.Vector3(), max: new THREE.Vector3(),
+        base: { x, top, z }, active: true, scale: 1, wasStanding: false,
+        standTimer: opts.crumbleTime || 0, crumbleTime: opts.crumbleTime || 0,
+        isFallen: false, respawnTimer: 0, fallVel: 0, crackT: 0,
+        isHot: false, isWarn: false, magT: 0,
+        spikeT: 0, spikesOut: false,
+        tiltX: 0, tiltZ: 0, springY: 0, springVel: 0,
+        ghost: false, ghostTimer: 0, triggered: false, crusherT: 0, prevScale: 1
+      };
+      setStone(s, x, top, z);
+      colliders.push(s);
+      steppingStones.push(s);
+      return s;
+    }
+
+    // --- START CLIFF (VALLEY OUTPOST) -------------------------------------
+    const startCliffMesh = createStoneMesh(16, 2.5, 18, matMossRock, true);
+    startCliffMesh.group.position.set(0, 1.25, 23);
+    scene.add(startCliffMesh.group);
+    const startCliffCol = {
+      id: 0, name: 'VALLEY OUTPOST', logicDesc: 'EXPEDITION BASE CAMP', type: 'sanctuary',
+      min: new THREE.Vector3(-8, 0, 14), max: new THREE.Vector3(8, 2.5, 32), active: true, w: 16, h: 2.5, d: 18
+    };
+    colliders.push(startCliffCol);
+    player.lastSafe = { stone: startCliffCol, ox: 0, oz: 0 };
+
+    // Ancient weathered stone gate columns flanking the starting precipice
+    [-6.2, 6.2].forEach(ox => {
+      createRuinedColumn(ox, 2.5, 16.5, 4.4, ox > 0);
+    });
+
+    // Archaeological outpost props along the safe outer corners of the starting cliff
+    (function createOutpostProps() {
+      // Wooden supply crate & lantern stand at back-left
+      const crate1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 1.1), matWoodCrate);
+      crate1.position.set(-6.0, 2.5 + 0.425, 27.5);
+      crate1.rotation.y = 0.28;
+      crate1.castShadow = true; crate1.receiveShadow = true;
+      const crate2 = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.6, 0.75), matWoodCrate);
+      crate2.position.set(-5.7, 2.5 + 1.15, 27.4);
+      crate2.rotation.y = -0.2;
+      crate2.castShadow = true;
+      const lanternBody = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.34, 6), matArchBrass);
+      lanternBody.position.set(-5.7, 2.5 + 1.62, 27.4);
+      const lanternLight = new THREE.PointLight(0xffb860, 1.2, 12);
+      lanternLight.position.set(-5.7, 2.5 + 1.7, 27.4);
+      torchLights.push({ light: lanternLight, base: 1.2, phase: 0.4 });
+      scene.add(crate1, crate2, lanternBody, lanternLight);
+
+      // Explorer's field map crate at back-right
+      const tableCrate = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.78, 0.9), matWoodCrate);
+      tableCrate.position.set(6.0, 2.5 + 0.39, 27.8);
+      tableCrate.rotation.y = -0.35;
+      tableCrate.castShadow = true;
+      const rolledPar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8), matArchMap);
+      rolledPar.rotation.z = Math.PI / 2;
+      rolledPar.rotation.y = 0.4;
+      rolledPar.position.set(6.0, 2.5 + 0.86, 27.8);
+      scene.add(tableCrate, rolledPar);
+
+      // Cliffside pines & grass tufts framing the outpost corners
+      const t1 = createRuinTree(1.05); t1.position.set(-6.8, 2.5, 29.8);
+      const t2 = createRuinTree(0.85); t2.position.set(6.9, 2.5, 29.4);
+      [[-6.6, 20.5], [-5.9, 24.5], [6.5, 21.0], [6.2, 25.0], [-4.5, 30.2], [4.5, 30.2]].forEach(([gx, gz]) => {
+        createGrassTuft(gx, 2.5, gz, 0.9 + Math.random() * 0.35);
+      });
+    })();
+
+    // Chain helper: places each stone `gap` metres beyond the previous one
+    let cursorZ = 14;   // front edge of the cliff
+    function nextZ(gap, d) { const z = cursorZ - gap - d / 2; cursorZ = z - d / 2; return z; }
+
+    // S1  Prithvi Shila (Earth Anchor)
+    const S1 = addStone({ type: 'normal', name: 'PRITHVI SHILA', desc: 'EARTH ANCHOR MEGALITH', x: 0, top: 2.8, z: nextZ(2.8, 4.8), w: 4.8, d: 4.8, opts: { hasRunes: true } });
+    // S2  Spandan Shila (pendulum swing stone + swinging celestial axe)
+    const S2 = addStone({ type: 'moving', name: 'SPANDAN SHILA', desc: 'PENDULUM SWING STONE', x: 0, top: 2.9, z: nextZ(2.8, 4.4), w: 4.4, d: 4.4, opts: { moveX: 3.0, speed: 1.2 } });
+    // S3  Kshana Shila I (2 s crumble)
+    const S3 = addStone({ type: 'crumble', name: 'KSHANA SHILA I', desc: '2-SECOND CRUMBLING ROCK', x: -0.8, top: 3.0, z: nextZ(2.8, 4.4), w: 4.4, d: 4.4, opts: { crumbleTime: 2.0 } });
+    // S4  Utthan Shila (elevator, rises 6.0 m while you stand on it)
+    const S4 = addStone({ type: 'elevator', name: 'UTTHAN SHILA', desc: 'PISTON ELEVATOR MONOLITH', x: 0.8, top: 3.2, z: nextZ(2.8, 4.6), w: 4.6, d: 4.6, opts: { rise: 6.0 } });
+    // S5  Tej Shila (velocity surge) - same height as the raised elevator
+    const S5 = addStone({ type: 'speed', name: 'TEJ SHILA', desc: 'KINETIC VELOCITY SURGE', x: 0, top: 9.2, z: nextZ(2.8, 4.6), w: 4.6, d: 4.6 });
+    // S6  Tula Shila (seesaw dip) - checkpoint
+    const S6 = addStone({ type: 'seesaw', name: 'TULA SHILA', desc: 'SEESAW BALANCE TILT', x: 0, top: 9.2, z: nextZ(3.0, 5.4), w: 5.4, d: 5.4 });
+    // S7  Vayu Shila (updraft geyser - perfectly calibrated launch landing right on S8)
+    const S7 = addStone({ type: 'bounce', name: 'VAYU SHILA', desc: 'THERMAL UPDRAFT GEYSER', x: 0, top: 9.2, z: nextZ(2.8, 4.4), w: 4.4, d: 4.4, opts: { launchV: 16.8, launchF: 5.2 } });
+    // S8  Chhaya Shila I (phasing crystal - guaranteed solid on geyser launch)
+    const S8 = addStone({ type: 'phase', name: 'CHHAYA SHILA I', desc: 'ETHEREAL PHASING CRYSTAL', x: 0, top: 14.8, z: nextZ(2.8, 4.6), w: 4.6, d: 4.6, opts: { solidTime: 2.5 } });
+    // S9  Gurutva Shila (spring) - checkpoint
+    const S9 = addStone({ type: 'spring', name: 'GURUTVA SHILA', desc: 'ANTI-GRAVITY SPRING STONE', x: 0, top: 14.8, z: nextZ(2.8, 4.8), w: 5.0, d: 4.8 });
+
+    // S10 Bhraman Shila (orbiting stone around a central spire)
+    const ORB_R = 5.0, ORB_D = 4.4, ORB_GAP = 2.4;
+    const orbCz = cursorZ - ORB_GAP - ORB_D / 2 - ORB_R;
+    const centerSpire = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.1, 18, 12), matDarkStone);
+    centerSpire.position.set(0, 15, orbCz); centerSpire.castShadow = true; scene.add(centerSpire);
+    const S10 = addStone({ type: 'orbit', name: 'BHRAMAN SHILA', desc: 'ORBITING SATELLITE MONOLITH', x: 0, top: 14.8, z: orbCz + ORB_R, w: ORB_D, d: ORB_D, opts: { cx: 0, cz: orbCz, r: ORB_R, speed: 0.9 } });
+    cursorZ = orbCz - ORB_R - ORB_D / 2;   // far edge of the orbit path
+
+    // S11 Agni Shila (magma fissure: cool -> glowing warning -> hot with flame eruptions)
+    const S11 = addStone({ type: 'magma', name: 'AGNI SHILA', desc: 'MOLTEN MAGMA FISSURE', x: 0, top: 14.8, z: nextZ(2.4, 5.0), w: 5.0, d: 5.0 });
+    // S12 Vajra Shila (spike trap with animated warning)
+    const S12 = addStone({ type: 'spike', name: 'VAJRA SHILA', desc: 'OBSIDIAN SPIKE TRAP', x: -0.6, top: 14.8, z: nextZ(2.8, 4.6), w: 4.6, d: 4.6 });
+    S12.spikes = [];
+    [[-1.2, -1.0], [0, -1.0], [1.2, -1.0], [-0.6, 0.9], [0.6, 0.9], [0, 0]].forEach(p => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.9, 6), matSpike);
+      sp.position.set(p[0], 0.35, p[1]);
+      S12.group.add(sp); S12.spikes.push(sp);
+    });
+    // S13 Kshana Shila II (fast crumble - fair 1.6s reaction window)
+    const S13 = addStone({ type: 'crumble', name: 'KSHANA SHILA II', desc: '1.6-SECOND CRUMBLING SHARD', x: 0.6, top: 14.8, z: nextZ(2.8, 4.4), w: 4.4, d: 4.4, opts: { crumbleTime: 1.6 } });
+    // S14 Dharma Chakra Shila (rotating turntable + rotating celestial beams) - checkpoint
+    const S14 = addStone({ type: 'gyro', name: 'DHARMA CHAKRA SHILA', desc: 'ROTATING SACRED GYRO', x: 0, top: 14.8, z: nextZ(3.0, 5.2), w: 5.2, d: 5.2, opts: { hasRunes: true } });
+    // S15 / S16 Dwandva Shila (twin pillars, fair spacing and gentle height oscillation)
+    const twinZ = nextZ(2.8, 4.4);
+    const S15 = addStone({ type: 'twinA', name: 'DWANDVA SHILA I', desc: 'COUNTERBALANCED PILLAR A', x: -1.6, top: 14.8, z: twinZ, w: 4.4, d: 4.4 });
+    const S16 = addStone({ type: 'twinB', name: 'DWANDVA SHILA II', desc: 'COUNTERBALANCED PILLAR B', x: 1.6, top: 14.8, z: twinZ, w: 4.4, d: 4.4 });
+    // S17 Gatimaan Shila (conveyor belt + pop-up hurdles)
+    const S17 = addStone({ type: 'conveyor', name: 'GATIMAAN SHILA', desc: 'TECTONIC CONVEYOR SLAB', x: 0, top: 14.8, z: nextZ(2.8, 9.0), w: 5.0, d: 9.0 });
+    S17.chevrons = [];
+    for (let i = 0; i < 5; i++) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 0.35), matGold);
+      c.position.set(0, S17.h / 2 + 0.03, 0);
+      S17.group.add(c); S17.chevrons.push(c);
+    }
+    // S18 Sankoch Shila (pulsing scale monolith)
+    const S18 = addStone({ type: 'pulse', name: 'SANKOCH SHILA', desc: 'PULSING SCALE MONOLITH', x: 0, top: 14.8, z: nextZ(3.0, 5.2), w: 5.2, d: 5.2 });
+    // S19 Setu Shila (keystone: wakes the bridge) - checkpoint
+    const S19 = addStone({ type: 'setu', name: 'SETU SHILA', desc: 'AWAKENING BRIDGE KEYSTONE', x: 0, top: 14.8, z: nextZ(2.8, 4.6), w: 4.6, d: 4.6, opts: { hasRunes: true } });
+    S19.bridges = [];
+    [-1.0, 1.0, -1.0].forEach((bx, idx) => {
+      const b = addStone({ type: 'normal', name: `AWAKENED SHARD ${idx + 1}`, desc: 'RISING CATALYST BRIDGE', x: bx, top: 12.0, z: nextZ(2.6, 3.8), w: 3.8, d: 3.8, h: 1.2, opts: { noId: true } });
+      b.targetTop = 14.8;
+      S19.bridges.push(b);
+    });
+    // S20 Antariksha Shila (cosmic float: 6 s slow-fall glide, refreshed on touch)
+    const S20 = addStone({ type: 'cosmic', name: 'ANTARIKSHA SHILA', desc: 'COSMIC ZERO-G FLOAT STONE', x: 0, top: 15.0, z: nextZ(2.8, 5.0), w: 5.0, d: 5.0 });
+    // S21 Bhairav Shila (crusher) - PROPER CALIBRATED GAP (3.0 m instead of impossible 8.0 m)
+    const S21 = addStone({ type: 'crush', name: 'BHAIRAV SHILA', desc: 'CRUSHING OVERHEAD MEGALITH', x: 0, top: 15.0, z: nextZ(3.0, 10.0), w: 9.6, d: 10.0 });
+    S21.crusher = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.0, 6.0), matDarkStone);
+    S21.crusher.castShadow = true;
+    S21.crusher.position.set(0, 15.0 + 4.2 + 2.0, S21.base.z);
+    scene.add(S21.crusher);
+    // S22 Maha Shila (altar: full heal) - checkpoint
+    const S22 = addStone({ type: 'sanctuary', name: 'MAHA SHILA', desc: 'SANCTUARY CHECKPOINT ALTAR', x: 0, top: 15.4, z: nextZ(3.0, 12.0), w: 12.0, d: 12.0, h: 2.0, opts: { hasRunes: true } });
+    // S23 Solar Relic Sanctum
+    const S23 = addStone({ type: 'astra', name: 'SOLAR SANCTUM', desc: 'LOST SOLAR RELIC ALTAR', x: 0, top: 15.8, z: nextZ(3.0, 10.0), w: 10.0, d: 10.0, h: 2.5, opts: { hasRunes: true } });
+
+    /* =========================================================================
+       8B. ACTIVE DYNAMIC OBSTACLES & HAZARDS
+       ========================================================================= */
+    // 1. Swinging Celestial Blade Arch over S2 (Spandan Shila)
+    const pendulumArchGroup = new THREE.Group();
+    pendulumArchGroup.position.set(S2.base.x, S2.base.top, S2.base.z);
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.2, 0.5), matGranite);
+    pL.position.set(-3.2, 3.1, 0); pL.castShadow = true;
+    const pR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.2, 0.5), matGranite);
+    pR.position.set(3.2, 3.1, 0); pR.castShadow = true;
+    const pTop = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.6, 0.7), matDarkStone);
+    pTop.position.set(0, 6.2, 0); pTop.castShadow = true;
+    pendulumArchGroup.add(pL, pR, pTop);
+
+    const pendulumPivot = new THREE.Group();
+    pendulumPivot.position.set(0, 6.0, 0);
+    const pendulumRod = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.4, 8), matDarkStone);
+    pendulumRod.position.set(0, -2.2, 0);
+    const pendulumBladeHead = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.25, 12), matGold);
+    pendulumBladeHead.position.set(0, -4.4, 0);
+    pendulumBladeHead.rotation.x = Math.PI / 2;
+    const pendulumBladeCrescent = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.14, 8, 24, Math.PI), matSpike);
+    pendulumBladeCrescent.position.set(0, -4.4, 0);
+    pendulumBladeCrescent.rotation.z = Math.PI / 2;
+    pendulumPivot.add(pendulumRod, pendulumBladeHead, pendulumBladeCrescent);
+    pendulumArchGroup.add(pendulumPivot);
+    scene.add(pendulumArchGroup);
+
+    // 2. Flame Geyser Eruptions on S11 (Agni Shila)
+    const flameGeysers = [];
+    [[-1.4, -1.2], [1.3, 1.1], [0, 0]].forEach(p => {
+      const fg = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.6, 3.0, 8), new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0 }));
+      fg.position.set(S11.base.x + p[0], S11.base.top + 1.5, S11.base.z + p[1]);
+      scene.add(fg);
+      flameGeysers.push(fg);
+    });
+
+    // 4. Rotating Celestial Chakra Beams over S14 (Dharma Chakra Shila)
+    const chakraBeamGroup = new THREE.Group();
+    chakraBeamGroup.position.set(S14.base.x, S14.base.top + 0.45, S14.base.z);
+    const matChakraBeam = new THREE.MeshStandardMaterial({ color: 0xffaa00, emissive: 0xff5500, emissiveIntensity: 0.85, roughness: 0.3 });
+    const beamArm1 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.16, 0.3), matChakraBeam);
+    const beamArm2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 4.8), matChakraBeam);
+    chakraBeamGroup.add(beamArm1, beamArm2);
+    scene.add(chakraBeamGroup);
+
+    // 5. Sliding Obstacle Hurdles across S17 Conveyor
+    const conveyorHurdles = [];
+    [-2.2, 2.2].forEach((rz, idx) => {
+      const hMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 0.4), matSpike);
+      hMesh.position.set(S17.base.x, S17.base.top + 0.38, S17.base.z + rz);
+      hMesh.castShadow = true;
+      scene.add(hMesh);
+      conveyorHurdles.push({ mesh: hMesh, relZ: rz, dir: idx === 0 ? 1 : -1 });
+    });
+
+    // 6. Floating Cosmic Celestial Orbs in Zero-G Glide Corridor (S20 -> S21)
+    const cosmicVoidOrbs = [];
+    [[-1.6, S20.base.top + 2.2, S20.base.z - 2.0], [1.6, S20.base.top + 2.0, S20.base.z - 4.5]].forEach(pos => {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), new THREE.MeshStandardMaterial({ color: 0x512da8, emissive: 0x7b1fa2, emissiveIntensity: 0.85, roughness: 0.4, transparent: true, opacity: 0.85 }));
+      orb.position.set(...pos);
+      scene.add(orb);
+      cosmicVoidOrbs.push({ mesh: orb, basePos: new THREE.Vector3(...pos) });
+    });
+
+    // 7. Crusher S21 Safe Walkway Glowing Rune Markers
+    [-3.8, 3.8].forEach(sx => {
+      for (let sz = -3.6; sz <= 3.6; sz += 1.8) {
+        const marker = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), matRuneStone);
+        marker.position.set(S21.base.x + sx, S21.base.top + 0.02, S21.base.z + sz);
+        scene.add(marker);
+      }
+    });
+
+    // Crusher Ground Impact Shockwave Ring
+    const matCrushShock = new THREE.MeshBasicMaterial({ color: 0xffeedd, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const crusherShockRing = new THREE.Mesh(new THREE.RingGeometry(0.5, 1.2, 28), matCrushShock);
+    crusherShockRing.rotation.x = -Math.PI / 2;
+    crusherShockRing.position.set(S21.base.x, S21.base.top + 0.03, S21.base.z);
+    scene.add(crusherShockRing);
+
+    // Sanctuary Checkpoint Braziers & Ruin Foliage (placed safely on outer platform edges)
+    [
+      { stone: S6, ox: -2.1, oz: 2.1 },
+      { stone: S14, ox: 2.1, oz: 2.1 },
+      { stone: S19, ox: -1.8, oz: 1.8 },
+      { stone: S22, ox: -4.8, oz: 4.8 },
+      { stone: S22, ox: 4.8, oz: 4.8 },
+      { stone: S22, ox: -4.8, oz: -4.8 },
+      { stone: S22, ox: 4.8, oz: -4.8 }
+    ].forEach((b, idx) => {
+      const brazier = new THREE.Group();
+      brazier.position.set(b.stone.base.x + b.ox, b.stone.base.top, b.stone.base.z + b.oz);
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.9, 6), matGranite);
+      stand.position.y = 0.45;
+      stand.castShadow = true;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.24, 8), matArchBrass);
+      bowl.position.y = 0.98;
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffb74d }));
+      flame.position.y = 1.14;
+      brazier.add(stand, bowl, flame);
+      scene.add(brazier);
+      if (idx % 2 === 0) {
+        const pt = new THREE.PointLight(0xffb259, 1.1, 14);
+        pt.position.set(b.stone.base.x + b.ox, b.stone.base.top + 1.3, b.stone.base.z + b.oz);
+        scene.add(pt);
+        torchLights.push({ light: pt, base: 1.1, phase: idx * 1.2 });
+      }
+      createGrassTuft(b.stone.base.x + b.ox * 0.86, b.stone.base.top, b.stone.base.z + b.oz * 0.86, 0.75);
+    });
+
+    // Stepped Ancient Altar Pedestal & The Lost Solar Relic on S23
+    const relicPedestal = new THREE.Group();
+    relicPedestal.position.set(0, S23.base.top, S23.base.z - 1.8);
+    const pedStep1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.35, 2.8), matGranite);
+    pedStep1.position.y = 0.175;
+    pedStep1.receiveShadow = true; pedStep1.castShadow = true;
+    const pedStep2 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 1.9), matRuneStone);
+    pedStep2.position.y = 0.525;
+    pedStep2.receiveShadow = true; pedStep2.castShadow = true;
+    const pedPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.62, 0.85, 8), matGranite);
+    pedPillar.position.y = 1.12;
+    pedPillar.castShadow = true;
+    relicPedestal.add(pedStep1, pedStep2, pedPillar);
+    scene.add(relicPedestal);
+
+    // Decorative Ruin Columns & Foliage on S23 back corners
+    [-4.0, 4.0].forEach(rx => {
+      createRuinedColumn(rx, S23.base.top, S23.base.z - 3.8, 3.6, rx > 0);
+      createGrassTuft(rx * 0.88, S23.base.top, S23.base.z - 2.9, 0.85);
+    });
+
+    // The Lost Solar Relic
+    const astraGroup = new THREE.Group();
+    astraGroup.position.set(0, S23.base.top + 2.85, S23.base.z - 1.8);
+    const astraCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.88, 1), new THREE.MeshStandardMaterial({ color: 0xfbe192, emissive: 0xd99b26, emissiveIntensity: 0.95, metalness: 0.88, roughness: 0.18 }));
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.075, 8, 28), matDarkStone);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.075, 8, 28), matGold);
+    ring1.rotation.x = Math.PI / 3; ring2.rotation.y = Math.PI / 4;
+    astraGroup.add(astraCore, ring1, ring2);
+    scene.add(astraGroup);
+    const astraLight = new THREE.PointLight(0xffe099, 3.6, 48);
+    astraLight.position.copy(astraGroup.position);
+    scene.add(astraLight);
+
+    /* =========================================================================
+       9. CHECKPOINTS, RESPAWN & RESET LOGIC
+       ========================================================================= */
+    const checkpoints = [
+      { name: 'VALLEY OUTPOST', stone: startCliffCol, reached: true },
+      { name: 'TULA SHILA', stone: S6, reached: false },
+      { name: 'GURUTVA SHILA', stone: S9, reached: false },
+      { name: 'DHARMA CHAKRA', stone: S14, reached: false },
+      { name: 'SETU SHILA', stone: S19, reached: false },
+      { name: 'MAHA SANCTUARY', stone: S22, reached: false }
+    ];
+    let currentCheckpointIdx = 0;
+
+    // Stones that are safe to put the player back on
+    const SAFE_TYPES = new Set(['sanctuary', 'normal', 'astra', 'gyro', 'conveyor', 'cosmic', 'seesaw', 'elevator', 'moving', 'orbit', 'spring', 'twinA', 'twinB', 'pulse', 'setu', 'magma', 'spike', 'speed', 'crush', 'bounce', 'phase']);
+
+    function surfaceY(col, x, z) {
+      if (col.type === 'seesaw') {
+        const rx = x - (col.min.x + col.max.x) / 2, rz = z - (col.min.z + col.max.z) / 2;
+        return col.max.y + rx * col.tiltZ - rz * col.tiltX;
+      }
+      return col.max.y;
+    }
+
+    let lastToast = 0;
+    function showToast(title, body, chime = true) {
+      const now = performance.now();
+      if (now - lastToast < 900 && !chime) return;
+      lastToast = now;
+      const card = document.getElementById('toastCard');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastBody').textContent = body;
+      card.classList.add('show');
+      if (chime) audio.playChime(true);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => card.classList.remove('show'), 2800);
+    }
+
+    function snapCamera() {
+      cameraRig.target.set(player.pos.x, player.pos.y + 1.6, player.pos.z);
+      const cp = Math.cos(cameraRig.pitch);
+      cameraRig.pos.set(
+        cameraRig.target.x + Math.sin(cameraRig.yaw) * cp * cameraRig.dist,
+        cameraRig.target.y + Math.sin(cameraRig.pitch) * cameraRig.dist,
+        cameraRig.target.z + Math.cos(cameraRig.yaw) * cp * cameraRig.dist
+      );
+    }
+
+    // Put the player on a stone. (ox, oz) = offset from the stone centre, so after a fall the
+    // hero returns to the SAME spot of the last stone he stood on (kept 0.9 m away from the edge).
+    function placeOnStone(stone, ox = 0, oz = 0) {
+      const cx = (stone.min.x + stone.max.x) / 2, cz = (stone.min.z + stone.max.z) / 2;
+      if (stone.type === 'magma') stone.magT = 0;      // start the cycle in its cool phase
+      if (stone.type === 'spike') stone.spikeT = 0;
+      if (stone.type === 'crush') stone.crusherT = 0;
+      if (stone.type === 'phase') { stone.ghost = false; stone.active = true; stone.standTimer = stone.opts.solidTime || 2.5; }
+      const mx = Math.max(0, (stone.max.x - stone.min.x) / 2 - 0.9);
+      const mz = Math.max(0, (stone.max.z - stone.min.z) / 2 - 0.9);
+      const px = cx + Math.max(-mx, Math.min(mx, ox));
+      const pz = cz + Math.max(-mz, Math.min(mz, oz));
+      player.pos.set(px, surfaceY(stone, px, pz) + 0.01, pz);
+      player.vel.set(0, 0, 0);
+      player.platVel.set(0, 0, 0);
+      player.onGround = true;
+      player.currentStandingBlock = stone;
+      player.lastGroundBlock = stone;
+      player.iFrames = 2.0;
+      player.freeze = 0.4;
+      player.landingSquat = 0;
+      player.glideTimer = (stone.type === 'cosmic' ? 6.0 : 0);
+      player.speedBoostTimer = 0;
+      player.crouching = false;
+      player.canCut = false;
+      snapCamera();
+    }
+
+    function applyDamage(amount = 1, force = false) {
+      if (gameState !== 'play') return false;
+      if (!force && player.iFrames > 0) return false;
+      player.hearts = Math.max(0, player.hearts - amount);
+      player.iFrames = 1.4;
+      audio.playHurt();
+      const vig = document.getElementById('hurtVignette');
+      vig.style.opacity = '1';
+      setTimeout(() => vig.style.opacity = '0', 250);
+      updateHeartsUI();
+      if (player.hearts <= 0) triggerDeath();
+      return true;
+    }
+
+    function updateHeartsUI() {
+      document.querySelectorAll('.heart-icon').forEach((ic, idx) => {
+        const lost = idx >= player.hearts;
+        const wasLost = ic.classList.contains('lost');
+        ic.classList.toggle('lost', lost);
+        if (lost && !wasLost) { ic.classList.remove('beat'); void ic.getBoundingClientRect(); ic.classList.add('beat'); }
+      });
+    }
+
+    let deathTimer = null, deathTick = null;
+    function triggerDeath() {
+      if (gameState === 'death') return;
+      gameState = 'death';
+      if (document.exitPointerLock) document.exitPointerLock();
+      document.getElementById('deathScreen').classList.add('active');
+
+      const vig = document.getElementById('hurtVignette');
+      if (vig) vig.style.opacity = '0';
+      const fade = document.getElementById('screenFade');
+      if (fade) fade.style.opacity = '0';
+
+      if (archaeologist3D && archaeologist3D.root) {
+        archaeologist3D.root.visible = true;
+      }
+
+      const killY = Math.max(-40, ((player.lastSafe.stone && player.lastSafe.stone.max.y) || 0) - 18);
+      if (player.pos.y < killY) {
+        const ls = player.lastSafe;
+        placeOnStone(ls.stone || startCliffCol, ls.ox || 0, ls.oz || 0);
+      }
+      player.vel.set(0, 0, 0);
+      snapCamera();
+      camera.position.copy(cameraRig.pos);
+      camera.lookAt(cameraRig.target);
+      if (typeof skyGroup !== 'undefined' && skyGroup) skyGroup.position.copy(camera.position);
+
+      const deathScreenEl = document.getElementById('deathScreen');
+      if (deathScreenEl) deathScreenEl.classList.add('active');
+
+      // all 3 hearts gone -> automatic restart from the very beginning
+      let left = 3;
+      const cd = document.getElementById('deathCountdown');
+      if (cd) cd.textContent = `Restarting in ${left}...`;
+      if (deathTick) {
+        clearInterval(deathTick);
+        deathTick = null;
+      }
+      deathTick = setInterval(() => {
+        left--;
+        if (left > 0) {
+          if (cd) cd.textContent = `Restarting in ${left}...`;
+        } else {
+          clearInterval(deathTick);
+          deathTick = null;
+          if (gameState === 'death') restartChapter();
+        }
+      }, 1000);
+    }
+
+    // A fall costs exactly 1 heart and the hero comes back on the last stone, at the same spot he left.
+    function handleFallRespawn() {
+      if (gameState !== 'play') return;
+      applyDamage(1, true);
+      if (player.hearts <= 0) return;
+      const ls = player.lastSafe;
+      placeOnStone(ls.stone || startCliffCol, ls.ox || 0, ls.oz || 0);
+      const fade = document.getElementById('screenFade');
+      if (fade) {
+        fade.style.opacity = '0.45';
+        setTimeout(() => { if (fade) fade.style.opacity = '0'; }, 250);
+      }
+      showToast('YOU FELL', `${player.hearts} heart${player.hearts === 1 ? '' : 's'} left. Back on the last stone.`, false);
+    }
+
+    function respawnAtCheckpoint() {
+      if (deathTick) {
+        clearInterval(deathTick);
+        deathTick = null;
+      }
+      const cp = checkpoints[currentCheckpointIdx] || checkpoints[0];
+      player.hearts = player.maxHearts;
+      updateHeartsUI();
+
+      const vig = document.getElementById('hurtVignette');
+      if (vig) vig.style.opacity = '0';
+      const fade = document.getElementById('screenFade');
+      if (fade) fade.style.opacity = '0';
+
+      for (const k in keys) keys[k] = false;
+      touchMove.x = 0; touchMove.y = 0; player.mJumpHeld = false; player.sprinting = false; player.jumpBuffer = 0;
+      player.iFrames = 0;
+      player.vel.set(0, 0, 0);
+      player.platVel.set(0, 0, 0);
+
+      player.lastSafe = { stone: cp.stone, ox: 0, oz: 0 };
+      placeOnStone(cp.stone);
+
+      if (archaeologist3D && archaeologist3D.root) {
+        archaeologist3D.root.visible = true;
+        archaeologist3D.root.position.copy(player.pos);
+      }
+
+      snapCamera();
+      camera.position.copy(cameraRig.pos);
+      camera.lookAt(cameraRig.target);
+      if (typeof skyGroup !== 'undefined' && skyGroup) skyGroup.position.copy(camera.position);
+
+      const ds = document.getElementById('deathScreen');
+      if (ds) ds.classList.remove('active');
+      const pm = document.getElementById('pauseMenu');
+      if (pm) pm.classList.remove('active');
+
+      resumeGame();
+    }
+
+    function updateProgressUI() {
+      const cur = Math.max(0, Math.min(23, player.maxStone || 0));
+      const pt = document.getElementById('progText');
+      if (pt) pt.textContent = `${cur} / 23`;
+      const pf = document.getElementById('progFill');
+      if (pf) pf.style.width = `${(cur / 23) * 100}%`;
+    }
+
+    function updateStoneTrackerHUD() {
+      const b = player.currentStandingBlock;
+      if (b && (b.id !== undefined || b === startCliffCol)) {
+        const id = b.id || 0;
+        const name = b.name || (b === startCliffCol ? 'VALLEY OUTPOST' : `RUIN STONE ${id}`);
+        const logic = b.logicDesc || (b === startCliffCol ? 'EXPEDITION BASE CAMP' : 'ANCIENT MEGALITH PLATFORM');
+        const idxEl = document.getElementById('stoneHudIndex');
+        const nameEl = document.getElementById('stoneHudName');
+        const logicEl = document.getElementById('stoneHudLogic');
+        if (idxEl) idxEl.textContent = `${id} / 23`;
+        if (nameEl) nameEl.textContent = name;
+        if (logicEl) logicEl.textContent = logic;
+        if (id > player.maxStone) {
+          player.maxStone = id;
+          updateProgressUI();
+        }
+      }
+    }
+
+    const updateStoneTracker = updateStoneTrackerHUD;
+    window.updateStoneTrackerHUD = updateStoneTrackerHUD;
+    window.updateStoneTracker = updateStoneTrackerHUD;
+
+    const HUD = {
+      updateStoneTracker: updateStoneTrackerHUD,
+      updateStone: updateStoneTrackerHUD,
+      updateProgress: updateProgressUI,
+      updateHearts: () => updateHeartsUI(),
+      updateObjective: updateObjective,
+      setCheckpoint: (name) => {
+        const el = document.getElementById('checkpointName');
+        if (el) el.textContent = name;
+      }
+    };
+    window.HUD = HUD;
+
+    function updateObjective() {
+      const next = checkpoints.find(c => !c.reached);
+      document.getElementById('objectiveText').textContent = next
+        ? `Reach the ${next.name === 'MAHA SANCTUARY' ? 'Maha Shila altar' : next.name.split(' ').map(w => w[0] + w.slice(1).toLowerCase()).join(' ')} checkpoint.`
+        : 'Cross the final ruins and claim the Lost Solar Relic.';
+    }
+
+    function checkCheckpoints() {
+      checkpoints.forEach((cp, idx) => {
+        if (!cp.reached && player.currentStandingBlock === cp.stone) {
+          cp.reached = true;
+          currentCheckpointIdx = Math.max(currentCheckpointIdx, idx);
+          for (let i = 0; i <= idx; i++) checkpoints[i].reached = true;
+          document.getElementById('checkpointName').textContent = cp.name;
+          showToast('SANCTUARY CHECKPOINT', cp.name);
+          audio.playBell();
+          updateObjective();
+        }
+      });
+    }
+
+    // Put the whole course back to its starting state
+    function resetCourse() {
+      worldTime = 0;
+      steppingStones.forEach(s => {
+        s.active = true; s.isFallen = false; s.fallVel = 0; s.respawnTimer = 0; s.crackT = 0;
+        s.standTimer = s.type === 'phase' ? s.opts.solidTime : (s.crumbleTime || 0);
+        s.ghost = false; s.ghostTimer = 0; s.triggered = false; s.crusherT = 0;
+        s.magT = 0; s.spikeT = 0; s.spikesOut = false; s.isHot = false; s.isWarn = false;
+        s.tiltX = 0; s.tiltZ = 0; s.springY = 0; s.springVel = 0; s.wasStanding = false;
+        s.group.visible = true;
+        s.group.rotation.set(0, 0, 0);
+        setStone(s, s.base.x, s.base.top, s.base.z, 1);
+        if (s.type === 'phase') { s.mainMesh.material.opacity = 1; for (let i = 1; i < s.group.children.length; i++) s.group.children[i].visible = true; }
+        if (s.type === 'magma') s.mainMesh.material = matMagmaCool;
+        if (s.spikes) s.spikes.forEach(sp => sp.position.y = 0.35);
+      });
+      S21.crusher.position.set(S21.base.x, S21.base.top + 4.2 + 2.0, S21.base.z);
+      if (typeof pendulumPivot !== 'undefined' && pendulumPivot) pendulumPivot.rotation.z = 0;
+      if (typeof flameGeysers !== 'undefined' && flameGeysers) flameGeysers.forEach(g => g.material.opacity = 0);
+      if (typeof chakraBeamGroup !== 'undefined' && chakraBeamGroup) chakraBeamGroup.rotation.y = 0;
+      if (typeof crusherShockRing !== 'undefined' && crusherShockRing) crusherShockRing.material.opacity = 0;
+      checkpoints.forEach((c, i) => c.reached = (i === 0));
+      currentCheckpointIdx = 0;
+      document.getElementById('checkpointName').textContent = checkpoints[0].name;
+      player.maxStone = 0;
+      updateProgressUI();
+      updateObjective();
+      document.getElementById('crumbleAlert').style.display = 'none';
+      document.getElementById('statusBuffCard').style.display = 'none';
+    }
+
+    /* =========================================================================
+       10. INPUT
+       ========================================================================= */
+    const keys = {};
+    let isPointerLocked = false;
+    let gameState = 'menu';
+    let startTime = 0;
+
+    function lockPointer() {
+      try { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { }
+    }
+
+    window.addEventListener('keydown', e => {
+      audio.init();
+      keys[e.code] = true;
+      if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+      if (e.code === 'Escape') { if (gameState === 'play') pauseGame(); }
+      if (e.code === 'KeyP') {
+        if (gameState === 'play') pauseGame();
+        else if (gameState === 'pause') resumeGame();
+      }
+      if (gameState === 'play') {
+        if (e.code === 'Space' && !e.repeat) player.jumpBuffer = C.buffer;
+        if (e.code === 'KeyC' && !e.repeat) player.crouching = !player.crouching;
+        if (e.code === 'KeyE' && !e.repeat) { player.interactTimer = 0.5; handleInteraction(); }
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+    canvas.addEventListener('click', () => {
+      audio.init();
+      if (gameState === 'play' && !isPointerLocked) lockPointer();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      const was = isPointerLocked;
+      isPointerLocked = (document.pointerLockElement === canvas);
+      if (was && !isPointerLocked && gameState === 'play') pauseGame();   // Esc releases the mouse -> pause
+    });
+    // Camera: works with pointer-lock (mouse move) AND with plain click-and-drag
+    let mouseDown = false;
+    canvas.addEventListener('mousedown', () => { mouseDown = true; });
+    window.addEventListener('mouseup', () => { mouseDown = false; });
+    window.addEventListener('mousemove', e => {
+      if (gameState === 'play' && (isPointerLocked || mouseDown)) {
+        const sens = 0.0022 * cameraRig.sensitivity;
+        cameraRig.yaw -= e.movementX * sens;
+        cameraRig.pitch = Math.max(-0.3, Math.min(1.15, cameraRig.pitch + e.movementY * sens));
+      }
+    });
+    window.addEventListener('wheel', e => {
+      if (gameState === 'play') cameraRig.dist = Math.max(3.5, Math.min(9, cameraRig.dist + e.deltaY * 0.004));
+    }, { passive: true });
+    canvas.style.cursor = 'grab';
+
+    // Touch: left joystick + drag on the canvas to look
+    const vJoy = document.getElementById('virtualJoy');
+    const knob = document.getElementById('joyKnob');
+    const touchMove = { x: 0, y: 0 };
+    function handleJoy(e) {
+      const rect = vJoy.getBoundingClientRect();
+      const t = e.targetTouches[0]; if (!t) return;
+      const dx = t.clientX - (rect.left + rect.width / 2);
+      const dy = t.clientY - (rect.top + rect.height / 2);
+      const maxDist = 38;
+      const dist = Math.min(Math.hypot(dx, dy), maxDist);
+      const ang = Math.atan2(dy, dx);
+      touchMove.x = Math.cos(ang) * dist / maxDist;
+      touchMove.y = Math.sin(ang) * dist / maxDist;
+      knob.style.transform = `translate(${touchMove.x * maxDist}px, ${touchMove.y * maxDist}px)`;
+    }
+    vJoy.addEventListener('touchstart', e => { e.preventDefault(); handleJoy(e); }, { passive: false });
+    vJoy.addEventListener('touchmove', e => { e.preventDefault(); handleJoy(e); }, { passive: false });
+    const joyEnd = () => { touchMove.x = touchMove.y = 0; knob.style.transform = ''; };
+    vJoy.addEventListener('touchend', joyEnd); vJoy.addEventListener('touchcancel', joyEnd);
+
+    const mJump = document.getElementById('mJump');
+    mJump.addEventListener('touchstart', e => { e.preventDefault(); player.jumpBuffer = C.buffer; player.mJumpHeld = true; }, { passive: false });
+    mJump.addEventListener('touchend', () => player.mJumpHeld = false);
+    mJump.addEventListener('touchcancel', () => player.mJumpHeld = false);
+    document.getElementById('mInteract').addEventListener('touchstart', e => { e.preventDefault(); handleInteraction(); }, { passive: false });
+    document.getElementById('mSprint').addEventListener('touchstart', e => { e.preventDefault(); player.sprinting = !player.sprinting; }, { passive: false });
+    document.getElementById('mCrouch').addEventListener('touchstart', e => { e.preventDefault(); player.crouching = !player.crouching; }, { passive: false });
+    document.getElementById('mPause').addEventListener('touchstart', e => { e.preventDefault(); pauseGame(); }, { passive: false });
+
+    let lookId = null, lastLX = 0, lastLY = 0;
+    canvas.addEventListener('touchstart', e => {
+      if (gameState !== 'play' || lookId !== null) return;
+      const t = e.changedTouches[0]; lookId = t.identifier; lastLX = t.clientX; lastLY = t.clientY;
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== lookId) continue;
+        const sens = 0.005 * cameraRig.sensitivity;
+        cameraRig.yaw -= (t.clientX - lastLX) * sens;
+        cameraRig.pitch = Math.max(-0.3, Math.min(1.15, cameraRig.pitch + (t.clientY - lastLY) * sens));
+        lastLX = t.clientX; lastLY = t.clientY;
+      }
+    }, { passive: true });
+    const lookEnd = e => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; };
+    canvas.addEventListener('touchend', lookEnd); canvas.addEventListener('touchcancel', lookEnd);
+
+    /* =========================================================================
+       11. INTERACTION
+       ========================================================================= */
+    const promptEl = document.getElementById('interactPrompt');
+    const promptDesc = document.getElementById('interactDesc');
+    let activeInteractable = null;
+
+    function updateInteractionPrompt() {
+      if (gameState === 'play' && player.pos.distanceTo(astraGroup.position) < 8.5) {
+        promptDesc.textContent = 'Claim the Lost Solar Relic';
+        promptEl.classList.add('visible');
+        activeInteractable = { type: 'astra' };
+      } else {
+        promptEl.classList.remove('visible');
+        activeInteractable = null;
+      }
+    }
+    function handleInteraction() {
+      if (!activeInteractable || gameState !== 'play') return;
+      audio.init();
+      player.interactTimer = 0.6;
+      if (activeInteractable.type === 'astra') triggerVictorySequence();
+    }
+
+    /* =========================================================================
+       12. STONE MECHANICS (all moving stones carry the player automatically)
+       ========================================================================= */
+    function leaveGround() {
+      // Inherit platform velocity so jumping off moving stones feels natural
+      player.vel.x += player.platVel.x;
+      player.vel.z += player.platVel.z;
+      if (player.platVel.y > 0) player.vel.y += player.platVel.y * 0.7;
+      player.platVel.set(0, 0, 0);
+      player.onGround = false;
+      player.currentStandingBlock = null;
+    }
+
+    const crumbleAlertEl = document.getElementById('crumbleAlert');
+    const crumbleBarEl = document.getElementById('crumbleBarInner');
+
+    function updateStones(dt) {
+      const t = worldTime;
+      const P = player;
+      let crumbleShown = false;
+      P.platVel.set(0, 0, 0);
+
+      for (const s of steppingStones) {
+        const standing = P.currentStandingBlock === s;
+        const oldCx = (s.min.x + s.max.x) / 2, oldCz = (s.min.z + s.max.z) / 2, oldTop = s.max.y;
+        let extraDz = 0;
+
+        switch (s.type) {
+          case 'moving':
+            setStone(s, s.base.x + Math.sin(t * s.opts.speed) * s.opts.moveX, s.base.top, s.base.z);
+            break;
+
+          case 'crumble': {
+            if (s.isFallen) {
+              s.fallVel += 30 * dt;
+              s.group.position.y -= s.fallVel * dt;
+              if (s.group.position.y < -30) s.group.visible = false;
+              s.respawnTimer -= dt;
+              if (s.respawnTimer <= 0) {
+                s.isFallen = false; s.active = true; s.standTimer = s.crumbleTime; s.fallVel = 0;
+                setStone(s, s.base.x, s.base.top, s.base.z);
+                s.group.visible = true;
+              }
+            } else if (standing) {
+              s.standTimer -= dt;
+              s.crackT -= dt;
+              if (s.standTimer < s.crumbleTime && s.crackT <= 0) {
+                audio.playCrack();
+                s.crackT = s.standTimer <= 0.8 ? 0.12 : 0.22;
+                if (s.standTimer <= 1.0) puff(s.group.position.x, s.base.top, s.group.position.z, 2, 0.4);
+              }
+              const shake = s.standTimer <= 0.7 ? 0.22 : (s.standTimer <= 1.3 ? 0.14 : 0.05);
+              s.group.position.x = s.base.x + (Math.random() - 0.5) * shake;
+              s.group.position.z = s.base.z + (Math.random() - 0.5) * shake;
+              crumbleShown = true;
+              crumbleBarEl.style.width = Math.max(0, s.standTimer / s.crumbleTime * 100) + '%';
+              if (s.standTimer <= 0) {
+                s.isFallen = true; s.active = false; s.respawnTimer = 3.5; s.fallVel = 0;
+                audio.playRumble();
+                puff(s.base.x, s.base.top, s.base.z, 10, 2.0);
+                leaveGround();
+              }
+            } else {
+              s.standTimer = Math.min(s.crumbleTime, s.standTimer + dt * 0.7);   // stone heals when you leave
+              s.group.position.x = s.base.x; s.group.position.z = s.base.z;
+            }
+            break;
+          }
+
+          case 'elevator': {
+            const target = s.base.top + (standing ? s.opts.rise : 0);
+            const sp = (target > s.max.y ? 2.5 : 5.5) * dt;
+            const ny = s.max.y + Math.max(-sp, Math.min(sp, target - s.max.y));
+            setStone(s, s.base.x, ny, s.base.z);
+            break;
+          }
+
+          case 'speed':
+            if (standing && !s.wasStanding) {
+              P.speedBoostTimer = 2.4;
+              audio.playSpeedBoost();
+              showToast('VELOCITY SURGE', 'Forward momentum accelerated!', false);
+            }
+            break;
+
+          case 'seesaw': {
+            const k = 0.22;
+            let tz = 0, tx = 0;
+            if (standing) {
+              const relX = (P.pos.x - oldCx) / (s.w / 2), relZ = (P.pos.z - oldCz) / (s.d / 2);
+              tz = -relX * k; tx = relZ * k;
+            }
+            s.tiltZ = THREE.MathUtils.damp(s.tiltZ, tz, 8, dt);
+            s.tiltX = THREE.MathUtils.damp(s.tiltX, tx, 8, dt);
+            s.group.rotation.set(s.tiltX, 0, s.tiltZ);
+            break;
+          }
+
+          case 'bounce':
+            if (standing) {
+              // geyser throws you up and forward toward S8
+              P.vel.y = s.opts.launchV;
+              P.vel.z = -s.opts.launchF;
+              P.vel.x = 0;
+              P.canCut = false;
+              P.onGround = false; P.currentStandingBlock = null;
+              if (typeof S8 !== 'undefined' && S8) {
+                S8.ghost = false; S8.active = true; S8.standTimer = S8.opts.solidTime || 2.5;
+                if (S8.mainMesh && S8.mainMesh.material) S8.mainMesh.material.opacity = 1.0;
+              }
+              audio.playBounce();
+              puff(P.pos.x, P.pos.y, P.pos.z, 10, 3.0);
+              showToast('THERMAL UPDRAFT', 'Soaring smoothly to Chhaya Shila!', false);
+            }
+            break;
+
+          case 'phase': {
+            const mat = s.mainMesh.material;
+            if (s.ghost) {
+              s.ghostTimer -= dt;
+              if (s.ghostTimer <= 0) { s.ghost = false; s.active = true; s.standTimer = s.opts.solidTime; }
+            } else if (standing) {
+              s.standTimer -= dt;
+              if (s.standTimer <= 0) {
+                s.ghost = true; s.active = false; s.ghostTimer = 1.6;
+                leaveGround();
+                audio.playChime(false);
+              }
+            } else {
+              s.standTimer = Math.min(s.opts.solidTime, s.standTimer + dt * 1.5);
+            }
+            mat.opacity = s.ghost ? 0.2 : (s.standTimer < 0.8 && standing ? 0.55 + 0.45 * Math.sin(t * 30) : 1.0);
+            for (let i = 1; i < s.group.children.length; i++) s.group.children[i].visible = !s.ghost;
+            break;
+          }
+
+          case 'spring': {
+            if (standing && !s.wasStanding) s.springVel = -2.4;
+            s.springVel += (-60 * s.springY - 5 * s.springVel) * dt;
+            s.springY = Math.max(-0.5, Math.min(0.5, s.springY + s.springVel * dt));
+            setStone(s, s.base.x, s.base.top + s.springY, s.base.z);
+            break;
+          }
+
+          case 'orbit': {
+            const th = t * s.opts.speed;
+            setStone(s, s.opts.cx + Math.sin(th) * s.opts.r, s.base.top, s.opts.cz + Math.cos(th) * s.opts.r);
+            break;
+          }
+
+          case 'magma': {
+            s.magT = (s.magT + dt) % 4.2;
+            s.isHot = s.magT >= 2.7;
+            s.isWarn = s.magT >= 2.0 && !s.isHot;
+            s.mainMesh.material = s.isHot ? matMagmaHot : (s.isWarn ? matMagmaWarn : matMagmaCool);
+            if (s.isHot && standing && applyDamage(1)) {
+              P.vel.y = 7.5; P.canCut = false;
+              P.onGround = false; P.currentStandingBlock = null;
+              audio.playSizzle();
+            }
+            break;
+          }
+
+          case 'spike': {
+            if (standing) s.spikeT += dt; else s.spikeT = Math.max(0, s.spikeT - dt * 2);
+            const out = s.spikeT > 0.68, warn = s.spikeT > 0.36;
+            s.spikes.forEach(sp => sp.position.y = out ? 1.1 : (warn ? 0.55 : 0.35));
+            if (out && !s.spikesOut) { s.spikesOut = true; audio.playSpikes(); }
+            if (!out) s.spikesOut = false;
+            if (out && standing && applyDamage(1)) {
+              P.vel.y = 7.0; P.canCut = false;
+              P.onGround = false; P.currentStandingBlock = null;
+            }
+            break;
+          }
+
+          case 'gyro': {
+            const w = 0.9, a = w * dt;
+            if (s.runeMesh) s.runeMesh.rotation.z += a;
+            if (standing) {
+              // turntable: rotate the player around the stone centre (same sense as the rune disc)
+              const rx = P.pos.x - oldCx, rz = P.pos.z - oldCz;
+              const c = Math.cos(a), sn = Math.sin(a);
+              P.pos.x = oldCx + (rx * c + rz * sn);
+              P.pos.z = oldCz + (-rx * sn + rz * c);
+              P.pos.x = Math.max(s.min.x - 0.3, Math.min(s.max.x + 0.3, P.pos.x));
+              P.pos.z = Math.max(s.min.z - 0.3, Math.min(s.max.z + 0.3, P.pos.z));
+            }
+            break;
+          }
+
+          case 'twinA': case 'twinB': {
+            const off = 0.65 * Math.sin(t * 1.5) * (s.type === 'twinA' ? 1 : -1);
+            setStone(s, s.base.x, s.base.top + off, s.base.z);
+            break;
+          }
+
+          case 'conveyor':
+            extraDz = -4.2 * dt;
+            s.chevrons.forEach((c, i) => { c.position.z = s.d / 2 - ((t * 4.2 + i * s.d / 5) % s.d); });
+            break;
+
+          case 'pulse': {
+            s.prevScale = s.scale;
+            const sc = 0.90 + 0.18 * Math.sin(t * 2.2);
+            setStone(s, s.base.x, s.base.top, s.base.z, sc);
+            if (standing && sc < s.prevScale) {   // shrinking: gently squeeze the player inward, never off the edge
+              P.pos.x = Math.max(s.min.x + 0.2, Math.min(s.max.x - 0.2, P.pos.x));
+              P.pos.z = Math.max(s.min.z + 0.2, Math.min(s.max.z - 0.2, P.pos.z));
+            }
+            break;
+          }
+
+          case 'setu':
+            if (standing) s.triggered = true;
+            if (s.triggered) {
+              s.bridges.forEach(b => {
+                if (b.max.y < b.targetTop) setStone(b, b.base.x, Math.min(b.targetTop, b.max.y + 1.6 * dt), b.base.z);
+              });
+            }
+            break;
+
+          case 'cosmic':
+            if (standing) {
+              P.glideTimer = 6.0;
+              if (!s.wasStanding) {
+                audio.playGlide();
+                showToast('COSMIC FLOAT ARMED', 'Jump now - hold SPACE to glide across the abyss!');
+              }
+            }
+            break;
+
+          case 'crush': {
+            const prevT = s.crusherT;
+            s.crusherT = (s.crusherT + dt) % 3.3;
+            const T = s.crusherT;
+            let cl, shake = 0;
+            if (T < 1.5) cl = 4.2;
+            else if (T < 2.1) { cl = 4.2 - (T - 1.5) / 0.6 * 1.2; shake = 0.06; }
+            else if (T < 2.32) cl = 3.0 - (T - 2.1) / 0.22 * 3.0;
+            else if (T < 2.75) cl = 0;
+            else cl = (T - 2.75) / 0.55 * 4.2;
+            s.crusher.position.set(s.base.x + (Math.random() - 0.5) * shake, s.base.top + cl + 2.0, s.base.z);
+            if (prevT < 1.5 && T >= 1.5) audio.playRumble();
+            if (prevT < 2.1 && T >= 2.1) audio.playLand(20);
+            if (T >= 2.1 && T < 2.75) {
+              // damage only directly under the crusher footprint; the wider stone gives a safe lane around it
+              const inX = Math.abs(P.pos.x - s.base.x) < 2.9, inZ = Math.abs(P.pos.z - s.base.z) < 3.3;
+              const bottom = s.base.top + cl;
+              if (inX && inZ && P.pos.y < bottom + 4.0 && P.pos.y + 2.0 > bottom) {
+                if (applyDamage(2)) { P.vel.y = 6.0; P.vel.z = -8.0; P.canCut = false; P.onGround = false; P.currentStandingBlock = null; }
+              }
+            }
+            break;
+          }
+
+          case 'sanctuary':
+            if (standing && !s.wasStanding && P.hearts < P.maxHearts) {
+              P.hearts = P.maxHearts; updateHeartsUI(); audio.playBell();
+              showToast('SANCTUARY HEAL', "Dr. Aldric's vital hearts restored!");
+            }
+            break;
+        }
+
+        // ---- generic carry: whatever the stone did this frame, the player rides it ----
+        if (standing && P.currentStandingBlock === s) {
+          const dx = (s.min.x + s.max.x) / 2 - oldCx;
+          const dz = (s.min.z + s.max.z) / 2 - oldCz + extraDz;
+          const dy = (s.type === 'seesaw') ? 0 : s.max.y - oldTop;
+          P.pos.x += dx; P.pos.z += dz; P.pos.y += dy;
+          P.platVel.set(dx / dt, dy / dt, dz / dt);
+          if (s.type === 'gyro') {
+            const rx = P.pos.x - oldCx, rz = P.pos.z - oldCz;
+            P.platVel.x += rz * 0.9; P.platVel.z += -rx * 0.9;
+          }
+        }
+        s.wasStanding = standing;
+      }
+
+      // ---- Dynamic Obstacles Animation & Hazards ----
+      // 1. Swinging Celestial Blade at S2
+      if (typeof pendulumPivot !== 'undefined' && pendulumPivot && typeof S2 !== 'undefined') {
+        pendulumArchGroup.position.x = S2.group.position.x;
+        const pendA = Math.sin(t * 1.6) * 0.72;
+        pendulumPivot.rotation.z = pendA;
+        const bPos = new THREE.Vector3(S2.group.position.x - Math.sin(pendA) * 4.4, S2.base.top + 6.0 - Math.cos(pendA) * 4.4, S2.base.z);
+        const dBlade = bPos.distanceTo(new THREE.Vector3(P.pos.x, P.pos.y + 0.9, P.pos.z));
+        if (dBlade < 1.35 && applyDamage(1)) {
+          audio.playWhoosh();
+          P.vel.x += Math.sign(Math.cos(t * 1.6)) * 5.0;
+          P.vel.y = 4.5;
+          P.canCut = false; P.onGround = false; P.currentStandingBlock = null;
+        }
+      }
+
+      // 2. Flame Geysers on S11
+      if (typeof flameGeysers !== 'undefined' && flameGeysers.length > 0 && typeof S11 !== 'undefined') {
+        flameGeysers.forEach((fg, i) => {
+          if (S11.isHot) {
+            fg.material.opacity = 0.85 + Math.sin(t * 15 + i) * 0.15;
+            fg.scale.set(1.1 + Math.sin(t * 12 + i) * 0.2, 1.2 + Math.cos(t * 10 + i) * 0.3, 1.1);
+            const dFg = Math.hypot(P.pos.x - fg.position.x, P.pos.z - fg.position.z);
+            if (dFg < 0.85 && Math.abs(P.pos.y - S11.base.top) < 2.0) {
+              if (applyDamage(1)) {
+                audio.playSizzle();
+                P.vel.y = 6.0; P.canCut = false; P.onGround = false; P.currentStandingBlock = null;
+              }
+            }
+          } else if (S11.isWarn) {
+            fg.material.opacity = 0.25 + Math.sin(t * 8 + i) * 0.15;
+            fg.scale.set(0.6, 0.5, 0.6);
+          } else {
+            fg.material.opacity = 0;
+          }
+        });
+      }
+
+      // 4. Rotating Chakra Beams on S14
+      if (typeof chakraBeamGroup !== 'undefined' && chakraBeamGroup && typeof S14 !== 'undefined') {
+        chakraBeamGroup.rotation.y = t * 1.4;
+        if (P.currentStandingBlock === S14 && P.pos.y < S14.base.top + 0.55) {
+          const relX = P.pos.x - S14.base.x, relZ = P.pos.z - S14.base.z;
+          const ang = -chakraBeamGroup.rotation.y;
+          const rotX = relX * Math.cos(ang) - relZ * Math.sin(ang);
+          const rotZ = relX * Math.sin(ang) + relZ * Math.cos(ang);
+          if ((Math.abs(rotZ) < 0.26 && Math.abs(rotX) < 2.4) || (Math.abs(rotX) < 0.26 && Math.abs(rotZ) < 2.4)) {
+            if (applyDamage(1)) {
+              audio.playHurt();
+              P.vel.y = 5.0; P.canCut = false; P.onGround = false; P.currentStandingBlock = null;
+            }
+          }
+        }
+      }
+
+      // 5. Sliding Obstacles on S17 Conveyor
+      if (typeof conveyorHurdles !== 'undefined' && conveyorHurdles.length > 0 && typeof S17 !== 'undefined') {
+        conveyorHurdles.forEach((ch, idx) => {
+          const hx = Math.sin(t * 2.2 + idx * 1.5) * 1.4 * ch.dir;
+          ch.mesh.position.x = S17.base.x + hx;
+          const dX = Math.abs(P.pos.x - ch.mesh.position.x);
+          const dZ = Math.abs(P.pos.z - ch.mesh.position.z);
+          if (dX < 1.35 && dZ < 0.45 && P.pos.y < S17.base.top + 0.8) {
+            if (applyDamage(1)) {
+              P.vel.y = 4.5;
+              P.vel.z += -3.0;
+              P.canCut = false; P.onGround = false; P.currentStandingBlock = null;
+            }
+          }
+        });
+      }
+
+      // 6. Floating Cosmic Void Orbs in Flight Corridor
+      if (typeof cosmicVoidOrbs !== 'undefined' && cosmicVoidOrbs.length > 0) {
+        cosmicVoidOrbs.forEach((vo, idx) => {
+          vo.mesh.position.y = vo.basePos.y + Math.sin(t * 2.0 + idx * 2.0) * 0.4;
+          const dist = vo.mesh.position.distanceTo(P.pos);
+          if (dist < 1.1) {
+            if (applyDamage(1)) {
+              P.vel.x += (P.pos.x - vo.mesh.position.x) * 4.0;
+              P.vel.y = 3.5;
+              P.canCut = false; P.onGround = false; P.currentStandingBlock = null;
+            }
+          }
+        });
+      }
+
+      // 7. Crusher Shockwave Ring on S21
+      if (typeof crusherShockRing !== 'undefined' && crusherShockRing && typeof S21 !== 'undefined') {
+        const T = S21.crusherT;
+        if (T >= 2.32 && T < 2.75) {
+          const progress = (T - 2.32) / 0.43;
+          const r = 1.0 + progress * 5.0;
+          crusherShockRing.scale.set(r, r, 1);
+          crusherShockRing.material.opacity = Math.max(0, (1 - progress) * 0.7);
+        } else {
+          crusherShockRing.material.opacity = 0;
+        }
+      }
+      crumbleAlertEl.style.display = crumbleShown ? 'flex' : 'none';
+    }
+
+    /* =========================================================================
+       13. COLLISION
+       ========================================================================= */
+    function resolveWalls(isX) {
+      const P = player;
+      const r = C.radius, hgt = P.crouching ? 1.3 : 2.0;
+      for (const col of colliders) {
+        if (!col.active) continue;
+        if (col.max.y <= P.pos.y + C.step) continue;      // low enough to be stepped onto: it's a floor
+        if (col.min.y >= P.pos.y + hgt) continue;          // above the head
+        if (P.pos.x > col.min.x - r && P.pos.x < col.max.x + r && P.pos.z > col.min.z - r && P.pos.z < col.max.z + r) {
+          if (isX) {
+            const l = Math.abs(P.pos.x - (col.min.x - r)), rr = Math.abs(P.pos.x - (col.max.x + r));
+            P.pos.x = l < rr ? col.min.x - r : col.max.x + r;
+            P.vel.x = 0;
+          } else {
+            const f = Math.abs(P.pos.z - (col.min.z - r)), b = Math.abs(P.pos.z - (col.max.z + r));
+            P.pos.z = f < b ? col.min.z - r : col.max.z + r;
+            P.vel.z = 0;
+          }
+        }
+      }
+    }
+
+    function resolveVertical(prevY) {
+      const P = player;
+      const foot = C.foot, hgt = P.crouching ? 1.3 : 2.0;
+      let best = -Infinity, bestBlock = null;
+
+      for (const col of colliders) {
+        if (!col.active) continue;
+        if (P.pos.x < col.min.x - foot || P.pos.x > col.max.x + foot || P.pos.z < col.min.z - foot || P.pos.z > col.max.z + foot) continue;
+        const sy = surfaceY(col, P.pos.x, P.pos.z);
+        const landed = P.vel.y <= 0.5 && prevY >= sy - C.step && P.pos.y <= sy + 0.25 && (P.pos.y >= col.min.y - 0.4 || prevY >= sy - 0.1);
+        if (landed && sy > best) { best = sy; bestBlock = col; }
+        if (P.vel.y > 0 && prevY + hgt <= col.min.y + 0.05 && P.pos.y + hgt > col.min.y) {   // head bump
+          P.pos.y = col.min.y - hgt; P.vel.y = 0;
+        }
+      }
+
+      if (bestBlock) {
+        const wasAir = !P.onGround;
+        const impact = -P.vel.y;
+        P.pos.y = best;
+        P.vel.y = 0;
+        if (wasAir) {
+          if (impact > 4) {
+            audio.playLand(impact); P.landingSquat = Math.min(0.3, impact * 0.015);
+            puff(P.pos.x, P.pos.y, P.pos.z, impact > 12 ? 10 : 5, 1.6 + Math.min(impact, 20) * 0.1);
+          }
+          if (bestBlock.type !== 'cosmic') P.glideTimer = 0;     // glide ends as soon as you land elsewhere
+        }
+        P.onGround = true; P.canCut = false;
+        P.currentStandingBlock = bestBlock; P.lastGroundBlock = bestBlock;
+        if (SAFE_TYPES.has(bestBlock.type) && !(bestBlock.type === 'phase' && bestBlock.ghost) && !(bestBlock.type === 'magma' && (bestBlock.isHot || bestBlock.isWarn)) && !(bestBlock.type === 'spike' && bestBlock.spikesOut) && !(bestBlock.type === 'crush' && bestBlock.crusherT >= 1.5 && Math.abs(P.pos.x - bestBlock.base.x) < 2.9 && Math.abs(P.pos.z - bestBlock.base.z) < 3.3)) {
+          // remember the exact spot on the stone (offset from its centre) for the fall-respawn
+          P.lastSafe = {
+            stone: bestBlock,
+            ox: P.pos.x - (bestBlock.min.x + bestBlock.max.x) / 2,
+            oz: P.pos.z - (bestBlock.min.z + bestBlock.max.z) / 2
+          };
+        }
+      } else {
+        if (P.onGround) leaveGround();       // walked off an edge
+        P.onGround = false; P.currentStandingBlock = null;
+      }
+    }
+
+    /* =========================================================================
+       14. PLAYER PHYSICS
+       ========================================================================= */
+    function approachVel(tx, tz, maxDelta) {
+      const dx = tx - player.vel.x, dz = tz - player.vel.z;
+      const d = Math.hypot(dx, dz);
+      if (d <= maxDelta || d < 1e-6) { player.vel.x = tx; player.vel.z = tz; }
+      else { player.vel.x += dx / d * maxDelta; player.vel.z += dz / d * maxDelta; }
+    }
+
+    function updatePhysics(dt) {
+      if (gameState !== 'play') return;
+      const P = player;
+      worldTime += dt;
+
+      // ---- camera keys ----
+      const camSp = 2.0 * dt * cameraRig.sensitivity;
+      if (keys['ArrowLeft']) cameraRig.yaw += camSp;
+      if (keys['ArrowRight']) cameraRig.yaw -= camSp;
+      if (keys['ArrowUp']) cameraRig.pitch = Math.max(-0.3, cameraRig.pitch - camSp);
+      if (keys['ArrowDown']) cameraRig.pitch = Math.min(1.15, cameraRig.pitch + camSp);
+
+      // ---- input ----
+      let mx = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0) + touchMove.x;
+      let mz = (keys['KeyS'] ? 1 : 0) - (keys['KeyW'] ? 1 : 0) + touchMove.y;
+      if (P.freeze > 0) { P.freeze -= dt; mx = 0; mz = 0; P.jumpBuffer = 0; }
+      let len = Math.hypot(mx, mz);
+      if (len < 0.12) { mx = mz = 0; len = 0; }
+      if (len > 1) { mx /= len; mz /= len; len = 1; }
+      const hasInput = len > 0.05;
+      const jumpHeld = !!(keys['Space'] || P.mJumpHeld);
+      const sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || P.sprinting) && !P.crouching && hasInput;
+
+      let spd = P.crouching ? C.crouch : (sprinting ? C.sprint : C.walk);
+      if (P.speedBoostTimer > 0) { spd = C.boost; P.speedBoostTimer -= dt; }
+      if (P.onGround) P.airSpd = Math.max(C.walk, Math.hypot(P.vel.x, P.vel.z));
+      else spd = Math.max(spd, Math.min(P.airSpd || C.walk, C.sprint));
+      spd *= len;
+
+      const sy = Math.sin(cameraRig.yaw), cy = Math.cos(cameraRig.yaw);
+      const tx = (-sy * -mz + cy * mx) * spd;
+      const tz = (-cy * -mz - sy * mx) * spd;
+
+      let accel;
+      if (P.onGround) accel = hasInput ? C.groundAccel : C.groundBrake;
+      else accel = hasInput ? C.airAccel : C.airDrag;
+      approachVel(tx, tz, accel * dt);
+
+      // ---- jump (coyote time + input buffer + variable height) ----
+      if (P.onGround) P.coyote = C.coyote; else P.coyote -= dt;
+      P.jumpBuffer -= dt;
+      if (P.jumpBuffer > 0 && P.coyote > 0) {
+        let jv = P.crouching ? C.crouchJump : C.jump;
+        const gb = P.currentStandingBlock || P.lastGroundBlock;
+        if (gb && gb.type === 'spring') { jv *= 1.45; showToast('ANTI-GRAVITY SPRING', 'Super leap!', false); }
+        P.vel.y = jv;
+        P.canCut = true;
+        P.coyote = 0; P.jumpBuffer = 0;
+        puff(P.pos.x, P.pos.y, P.pos.z, 4, 1.2);
+        leaveGround();
+        audio.playJump();
+      }
+
+      // ---- gravity ----
+      const gliding = P.glideTimer > 0;
+      let g;
+      if (gliding) {
+        g = 12;
+        if (!P.onGround) P.glideTimer -= dt;
+      } else if (P.vel.y > 0) {
+        g = (P.canCut && !jumpHeld && P.vel.y > 2.5) ? C.gravUp * 1.7 : C.gravUp;
+        if (P.vel.y < 1.2) g *= 0.8;
+      } else {
+        g = C.gravDown;
+      }
+      const fallCap = gliding ? (jumpHeld ? -3.0 : -9.0) : C.terminal;
+      P.vel.y = Math.max(fallCap, P.vel.y - g * dt);
+
+      // ---- stones (moving platforms, hazards, effects) ----
+      updateStones(dt);
+
+      const buffCard = document.getElementById('statusBuffCard');
+      const buffText = document.getElementById('statusBuffText');
+      const buffBar = document.getElementById('statusBuffBarInner');
+      if (P.glideTimer > 0) {
+        buffCard.style.display = 'flex';
+        buffText.textContent = `UPDRAFT GLIDE (${P.glideTimer.toFixed(1)}s)`;
+        buffBar.style.width = (P.glideTimer / 4.2 * 100) + '%';
+      } else if (P.speedBoostTimer > 0) {
+        buffCard.style.display = 'flex';
+        buffText.textContent = `VELOCITY SURGE (${P.speedBoostTimer.toFixed(1)}s)`;
+        buffBar.style.width = (P.speedBoostTimer / 2.4 * 100) + '%';
+      } else buffCard.style.display = 'none';
+
+      // ---- integrate ----
+      P.pos.x += P.vel.x * dt; resolveWalls(true);
+      P.pos.z += P.vel.z * dt; resolveWalls(false);
+      const prevY = P.pos.y;
+      P.pos.y += P.vel.y * dt;
+      resolveVertical(prevY);
+
+      // ---- fall detection ----
+      const killY = Math.max(-40, ((P.lastSafe.stone && P.lastSafe.stone.max.y) || 0) - 18);
+      if (P.pos.y < killY) handleFallRespawn();
+
+      // ---- invulnerability flicker ----
+      if (P.iFrames > 0) {
+        P.iFrames -= dt;
+        archaeologist3D.root.visible = Math.floor(P.iFrames * 14) % 2 === 0;
+      } else archaeologist3D.root.visible = true;
+
+      animate3DArchaeologist(dt, sprinting);
+      updateLandingDecal();
+      checkCheckpoints();
+      updateInteractionPrompt();
+      updateStoneTrackerHUD();
+    }
+
+    function updateLandingDecal() {
+      const P = player;
+      let gy = -Infinity;
+      for (const col of colliders) {
+        if (!col.active) continue;
+        if (P.pos.x >= col.min.x - 0.3 && P.pos.x <= col.max.x + 0.3 && P.pos.z >= col.min.z - 0.3 && P.pos.z <= col.max.z + 0.3) {
+          const sy = surfaceY(col, P.pos.x, P.pos.z);
+          if (sy <= P.pos.y + 0.3 && sy > gy) gy = sy;
+        }
+      }
+      if (gy > -Infinity) {
+        const dist = Math.max(0, P.pos.y - gy);
+        landingDecal.position.set(P.pos.x, gy + 0.03, P.pos.z);
+        const sc = Math.max(0.6, 1.1 - dist * 0.05);
+        landingDecal.scale.set(sc, sc, sc);
+        landingDecalMat.color.setHex(0xf4d28b);
+        landingDecalMat.opacity = Math.max(0.3, 0.9 - dist * 0.06);
+      } else {
+        landingDecal.position.set(P.pos.x, P.pos.y - 3.0, P.pos.z);
+        landingDecal.scale.set(0.65, 0.65, 0.65);
+        landingDecalMat.color.setHex(0xff4444);
+        landingDecalMat.opacity = 0.45;
+      }
+    }
+
+    /* =========================================================================
+       15. CHARACTER ANIMATION (IDLE, WALK, RUN, JUMP, CROUCH, INTERACT, VICTORY)
+       ========================================================================= */
+    function animate3DArchaeologist(dt, sprinting) {
+      const P = player, A = archaeologist3D;
+      P.animTime += dt;
+      A.root.position.copy(P.pos);
+
+      const hs = Math.hypot(P.vel.x, P.vel.z);
+      let turn = 0;
+      if (gameState !== 'victory' && hs > 0.4) {
+        const targetYaw = Math.atan2(P.vel.x, P.vel.z);
+        let diff = targetYaw - P.facingYaw;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        const step = diff * Math.min(1, 14 * dt);
+        P.facingYaw += step;
+        turn = step / Math.max(dt, 1e-4);
+      }
+
+      const targetBank = gameState === 'victory' ? 0 : Math.max(-0.24, Math.min(0.24, -turn * 0.045)) * Math.min(1, hs / 7);
+      P.bankAngle = THREE.MathUtils.damp(P.bankAngle, targetBank, 8, dt);
+      A.root.rotation.y = P.facingYaw;
+      A.root.rotation.z = P.bankAngle;
+
+      const t = P.animTime;
+      const { hips, spine, chest, head, hatGroup, leftLeg, rightLeg, leftArm, rightArm, backpack, victoryRelic } = A;
+      P.landingSquat = THREE.MathUtils.damp(P.landingSquat, 0, 12, dt);
+
+      // Victory & Interaction Sequence Animation
+      if (gameState === 'victory') {
+        P.victoryTimer += dt;
+        const vt = P.victoryTimer;
+        if (vt < 0.55) {
+          // Phase 1: Interaction reach toward the Lost Solar Relic
+          const k = Math.min(1, vt / 0.55);
+          hips.position.y = 1.05 - k * 0.06;
+          spine.rotation.set(k * 0.22, 0, 0);
+          head.rotation.set(-k * 0.14, 0, 0);
+          leftLeg.hip.rotation.set(0.12 * k, 0, 0); leftLeg.knee.rotation.set(-0.18 * k, 0, 0);
+          rightLeg.hip.rotation.set(-0.12 * k, 0, 0); rightLeg.knee.rotation.set(-0.12 * k, 0, 0);
+          rightArm.shoulder.rotation.set(-1.35 * k, 0, 0.12 * k);
+          rightArm.elbow.rotation.set(-0.25 * k, 0, 0);
+          leftArm.shoulder.rotation.set(0.25 * k, 0, -0.15 * k);
+          leftArm.elbow.rotation.set(-0.4 * k, 0, 0);
+        } else {
+          // Phase 2: Triumphant celebration holding the Relic skyward
+          if (astraGroup.visible) {
+            astraGroup.visible = false;
+            victoryRelic.visible = true;
+            puff(P.pos.x, P.pos.y + 1.5, P.pos.z, 18, 2.4);
+          }
+          const celeb = vt - 0.55;
+          const jumpBob = Math.max(0, Math.sin(celeb * 5.2)) * 0.14;
+          P.facingYaw = THREE.MathUtils.damp(P.facingYaw, cameraRig.yaw, 6, dt);
+          hips.position.y = 1.05 + jumpBob;
+          spine.rotation.set(-0.08, Math.sin(celeb * 2.5) * 0.08, 0);
+          head.rotation.set(-0.18 + Math.sin(celeb * 3.5) * 0.05, 0, 0);
+          hatGroup.rotation.x = -0.14;
+          leftLeg.hip.rotation.set(-0.08, 0, -0.06); leftLeg.knee.rotation.set(-0.1, 0, 0);
+          rightLeg.hip.rotation.set(0.08, 0, 0.06); rightLeg.knee.rotation.set(-0.1, 0, 0);
+          // Right arm raised high presenting the Lost Solar Relic
+          rightArm.shoulder.rotation.set(-2.65 + Math.sin(celeb * 4) * 0.08, 0, 0.28);
+          rightArm.elbow.rotation.set(-0.25, 0, 0);
+          // Left arm raised joyfully / tipping hat brim
+          leftArm.shoulder.rotation.set(-1.75 + Math.cos(celeb * 4) * 0.1, 0, -0.45);
+          leftArm.elbow.rotation.set(-0.85, 0, 0);
+          victoryRelic.rotation.y += dt * 3.5;
+        }
+        return;
+      }
+
+      if (victoryRelic) victoryRelic.visible = false;
+      hatGroup.rotation.x = -0.06;
+      const ratio = Math.min(1, hs / 7.2);
+
+      if (!P.onGround) {
+        if (P.vel.y > 1.0) {
+          // Jump ascent: athletic knee drive & balanced arms
+          hips.position.y = 1.15;
+          leftLeg.hip.rotation.set(-0.48, 0, 0); leftLeg.knee.rotation.set(-0.95, 0, 0);
+          rightLeg.hip.rotation.set(0.45, 0, 0); rightLeg.knee.rotation.set(-0.55, 0, 0);
+          spine.rotation.set(0.16, 0, 0); head.rotation.set(-0.18, 0, 0);
+          leftArm.shoulder.rotation.set(-0.75, 0, -0.35); leftArm.elbow.rotation.set(-0.55, 0, 0);
+          rightArm.shoulder.rotation.set(0.45, 0, 0.35); rightArm.elbow.rotation.set(-0.65, 0, 0);
+          backpack.rotation.x = -0.14;
+        } else if (P.vel.y < -1.0) {
+          // Fall descent: braced knees & outstretched balance arms
+          hips.position.y = 1.05;
+          leftLeg.hip.rotation.set(0.22, 0, -0.12); leftLeg.knee.rotation.set(-0.38, 0, 0);
+          rightLeg.hip.rotation.set(0.22, 0, 0.12); rightLeg.knee.rotation.set(-0.38, 0, 0);
+          spine.rotation.set(-0.06, 0, 0); head.rotation.set(0.18, 0, 0);
+          leftArm.shoulder.rotation.set(-0.35, 0, -0.68); leftArm.elbow.rotation.set(-0.35, 0, 0);
+          rightArm.shoulder.rotation.set(-0.35, 0, 0.68); rightArm.elbow.rotation.set(-0.35, 0, 0);
+          backpack.rotation.x = 0.12;
+        } else {
+          hips.position.y = 1.09;
+          leftLeg.hip.rotation.set(0.18, 0, 0); leftLeg.knee.rotation.set(-0.4, 0, 0);
+          rightLeg.hip.rotation.set(0.18, 0, 0); rightLeg.knee.rotation.set(-0.4, 0, 0);
+          head.rotation.set(0, 0, 0);
+        }
+      } else if (hs > 0.4) {
+        // Walking & Running (Sprinting) locomotion
+        P.gait += dt * hs * 1.18;
+        const stride = 0.38 + ratio * 0.42;
+        const cyc = Math.sin(P.gait);
+        hips.position.y = 1.05 - P.landingSquat + Math.abs(cyc) * (0.03 + ratio * 0.055);
+
+        // Natural human leg swing
+        leftLeg.hip.rotation.set(cyc * stride, 0, 0);
+        leftLeg.knee.rotation.set(cyc > 0 ? -cyc * stride * 0.95 : -0.12, 0, 0);
+        rightLeg.hip.rotation.set(-cyc * stride, 0, 0);
+        rightLeg.knee.rotation.set(cyc < 0 ? cyc * stride * 0.95 : -0.12, 0, 0);
+
+        // Forward lean & shoulder counter-twist
+        spine.rotation.set(0.06 + ratio * 0.24, -cyc * 0.1, 0);
+        head.rotation.set(-0.04 - ratio * 0.14, cyc * 0.05, 0);
+        backpack.rotation.x = -0.04 + Math.abs(cyc) * (0.06 + ratio * 0.06);
+
+        // Natural opposing arm swing
+        const armSwing = 0.42 + ratio * 0.52;
+        leftArm.shoulder.rotation.set(-cyc * armSwing, 0, -0.08 - ratio * 0.08);
+        leftArm.elbow.rotation.set(-0.32 - ratio * 0.55 - Math.max(0, -cyc) * 0.35, 0, 0);
+        rightArm.shoulder.rotation.set(cyc * armSwing, 0, 0.08 + ratio * 0.08);
+        rightArm.elbow.rotation.set(-0.32 - ratio * 0.55 - Math.max(0, cyc) * 0.35, 0, 0);
+
+        const stepIdx = Math.floor(P.gait / Math.PI);
+        if (stepIdx !== P.lastStepIdx) {
+          P.lastStepIdx = stepIdx; audio.playStep();
+          if (hs > 6) puff(P.pos.x, P.pos.y, P.pos.z, 1, 0.8);
+        }
+      } else {
+        // Idle state: calm breathing, experienced explorer head scan
+        const breath = Math.sin(t * 2.0) * 0.022;
+        hips.position.y = 1.05 - P.landingSquat + breath;
+        spine.rotation.set(0.03, Math.sin(t * 0.7) * 0.03, 0);
+        head.rotation.set(Math.sin(t * 1.4) * 0.035, Math.sin(t * 0.65) * 0.12, 0);
+        backpack.rotation.x = 0;
+        leftLeg.hip.rotation.set(0, 0, -0.03); leftLeg.knee.rotation.set(0, 0, 0);
+        rightLeg.hip.rotation.set(0, 0, 0.03); rightLeg.knee.rotation.set(0, 0, 0);
+        leftArm.shoulder.rotation.set(0.05 + breath * 0.5, 0, -0.09);
+        leftArm.elbow.rotation.set(-0.22, 0, 0);
+        rightArm.shoulder.rotation.set(0.05 + breath * 0.5, 0, 0.09);
+        rightArm.elbow.rotation.set(-0.22, 0, 0);
+      }
+
+      if (P.crouching) {
+        hips.position.y -= 0.36;
+        leftLeg.hip.rotation.set(0.85, 0, 0); leftLeg.knee.rotation.set(-1.18, 0, 0);
+        rightLeg.hip.rotation.set(0.85, 0, 0); rightLeg.knee.rotation.set(-1.18, 0, 0);
+        spine.rotation.x = 0.36;
+        leftArm.shoulder.rotation.set(-0.35, 0, -0.2);
+        rightArm.shoulder.rotation.set(-0.35, 0, 0.2);
+      }
+
+      // Interaction animation (reaching / inspecting)
+      if (P.interactTimer > 0) {
+        P.interactTimer = Math.max(0, P.interactTimer - dt);
+        const k = Math.sin((P.interactTimer / 0.5) * Math.PI);
+        spine.rotation.x += k * 0.22;
+        head.rotation.x += k * 0.12;
+        rightArm.shoulder.rotation.x = THREE.MathUtils.lerp(rightArm.shoulder.rotation.x, -1.25, k);
+        rightArm.elbow.rotation.x = THREE.MathUtils.lerp(rightArm.elbow.rotation.x, -0.35, k);
+      }
+    }
+
+    /* =========================================================================
+       16. CAMERA
+       ========================================================================= */
+    function updateCamera(dt) {
+      const P = player;
+      if (gameState === 'menu') cameraRig.yaw += dt * 0.06;
+      if (gameState === 'victory') {
+        cameraRig.yaw += dt * 0.38;
+        cameraRig.dist = THREE.MathUtils.damp(cameraRig.dist, 4.1, 3.5, dt);
+        cameraRig.pitch = THREE.MathUtils.damp(cameraRig.pitch, 0.16, 3.5, dt);
+      }
+
+      const ty = P.pos.y + (P.crouching ? 1.0 : 1.55);
+      cameraRig.target.x = P.pos.x;
+      cameraRig.target.z = P.pos.z;
+      cameraRig.target.y = THREE.MathUtils.damp(cameraRig.target.y, ty, 10, dt);
+
+      const cp = Math.cos(cameraRig.pitch);
+      const dx = cameraRig.target.x + Math.sin(cameraRig.yaw) * cp * cameraRig.dist;
+      const dy = cameraRig.target.y + Math.sin(cameraRig.pitch) * cameraRig.dist;
+      const dz = cameraRig.target.z + Math.cos(cameraRig.yaw) * cp * cameraRig.dist;
+      const k = 1 - Math.exp(-18 * dt);
+      cameraRig.pos.x += (dx - cameraRig.pos.x) * k;
+      cameraRig.pos.y += (dy - cameraRig.pos.y) * k;
+      cameraRig.pos.z += (dz - cameraRig.pos.z) * k;
+      camera.position.copy(cameraRig.pos);
+      camera.lookAt(cameraRig.target);
+      skyGroup.position.copy(camera.position);
+
+      const wantFov = (gameState === 'play' && (P.speedBoostTimer > 0 || (Math.hypot(P.vel.x, P.vel.z) > 6))) ? 68 : 62;
+      if (Math.abs(camera.fov - wantFov) > 0.05) {
+        camera.fov = THREE.MathUtils.damp(camera.fov, wantFov, 5, dt);
+        camera.updateProjectionMatrix();
+      }
+
+      // keep the shadow frustum around the archaeologist
+      sunLight.position.set(P.pos.x + 50, P.pos.y + 90, P.pos.z + 60);
+      sunLight.target.position.copy(P.pos);
+    }
+
+    /* =========================================================================
+       17. VICTORY CELEBRATION PARTICLE SYSTEM (2D OVERLAY CANVAS)
+       ========================================================================= */
+    let victoryAnimId = null;
+    let victoryTimeoutId = null;
+
+    function startVictoryParticles() {
+      const vc = document.getElementById('victoryParticles');
+      if (!vc) return;
+      const ctx = vc.getContext('2d');
+      function resizeVC() {
+        vc.width = window.innerWidth;
+        vc.height = window.innerHeight;
+      }
+      resizeVC();
+      window.addEventListener('resize', resizeVC);
+
+      const colors = ['#fff4cc', '#f4d28b', '#d4a353', '#ffe599', '#e8b968'];
+      const sparks = [];
+      for (let i = 0; i < 110; i++) {
+        sparks.push({
+          x: Math.random() * vc.width,
+          y: Math.random() * vc.height,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -0.4 - Math.random() * 1.4,
+          size: 1.5 + Math.random() * 3.5,
+          alpha: 0.3 + Math.random() * 0.7,
+          twinkle: Math.random() * Math.PI * 2,
+          color: colors[i % colors.length],
+          star: i % 4 === 0
+        });
+      }
+
+      function renderSparks() {
+        victoryAnimId = requestAnimationFrame(renderSparks);
+        ctx.clearRect(0, 0, vc.width, vc.height);
+        for (const sp of sparks) {
+          sp.x += sp.vx + Math.sin(sp.twinkle) * 0.22;
+          sp.y += sp.vy;
+          sp.twinkle += 0.045;
+          if (sp.y < -12) { sp.y = vc.height + 12; sp.x = Math.random() * vc.width; }
+          if (sp.x < -12) sp.x = vc.width + 12;
+          if (sp.x > vc.width + 12) sp.x = -12;
+
+          const a = sp.alpha * (0.55 + 0.45 * Math.sin(sp.twinkle));
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = sp.color;
+          ctx.shadowColor = '#f4d28b';
+          ctx.shadowBlur = sp.star ? 10 : 5;
+          ctx.beginPath();
+          if (sp.star) {
+            const s = sp.size * 1.7;
+            ctx.moveTo(sp.x, sp.y - s);
+            ctx.lineTo(sp.x + s * 0.28, sp.y - s * 0.28);
+            ctx.lineTo(sp.x + s, sp.y);
+            ctx.lineTo(sp.x + s * 0.28, sp.y + s * 0.28);
+            ctx.lineTo(sp.x, sp.y + s);
+            ctx.lineTo(sp.x - s * 0.28, sp.y + s * 0.28);
+            ctx.lineTo(sp.x - s, sp.y);
+            ctx.lineTo(sp.x - s * 0.28, sp.y - s * 0.28);
+            ctx.closePath();
+          } else {
+            ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      stopVictoryParticles();
+      renderSparks();
+    }
+
+    function stopVictoryParticles() {
+      if (victoryAnimId) {
+        cancelAnimationFrame(victoryAnimId);
+        victoryAnimId = null;
+      }
+    }
+
+    /* =========================================================================
+       18. GAME STATE
+       ========================================================================= */
+    function startGame() {
+      audio.init();
+      stopVictoryParticles();
+      if (victoryTimeoutId) { clearTimeout(victoryTimeoutId); victoryTimeoutId = null; }
+      gameState = 'play';
+      startTime = Date.now();
+      cameraRig.yaw = 0; cameraRig.pitch = 0.24; cameraRig.dist = 5.8;
+      player.facingYaw = Math.PI;
+      player.interactTimer = 0;
+      player.victoryTimer = 0;
+      player.hearts = player.maxHearts;
+      updateHeartsUI();
+      resetCourse();
+      if (typeof astraGroup !== 'undefined' && astraGroup) astraGroup.visible = true;
+      if (archaeologist3D && archaeologist3D.victoryRelic) archaeologist3D.victoryRelic.visible = false;
+      player.lastSafe = { stone: startCliffCol, ox: 0, oz: 0 };
+      placeOnStone(startCliffCol);
+      snapCamera();
+
+      document.getElementById('mainMenu').classList.remove('active');
+      document.getElementById('victoryScreen').classList.remove('active');
+      document.getElementById('hudScreen').style.display = 'flex';
+      lockPointer();
+      audio.playBell();
+    }
+
+    // Full restart from the very beginning of the course (all hearts back, all stones reset)
+    function restartChapter() {
+      if (deathTick) {
+        clearInterval(deathTick);
+        deathTick = null;
+      }
+      if (victoryTimeoutId) {
+        clearTimeout(victoryTimeoutId);
+        victoryTimeoutId = null;
+      }
+      stopVictoryParticles();
+
+      ['deathScreen', 'pauseMenu', 'controlsModal', 'victoryScreen', 'mainMenu'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+
+      const vig = document.getElementById('hurtVignette');
+      if (vig) vig.style.opacity = '0';
+      const fade = document.getElementById('screenFade');
+      if (fade) fade.style.opacity = '0';
+
+      for (const k in keys) keys[k] = false;
+      touchMove.x = 0; touchMove.y = 0; player.mJumpHeld = false; player.sprinting = false; player.jumpBuffer = 0;
+
+      player.hearts = player.maxHearts;
+      updateHeartsUI();
+
+      resetCourse();
+      if (typeof astraGroup !== 'undefined' && astraGroup) astraGroup.visible = true;
+      if (archaeologist3D && archaeologist3D.victoryRelic) archaeologist3D.victoryRelic.visible = false;
+
+      startTime = Date.now();
+      player.iFrames = 0;
+      player.freeze = 0.4;
+      player.crouching = false;
+      player.canCut = false;
+      player.interactTimer = 0;
+      player.victoryTimer = 0;
+      player.glideTimer = 0;
+      player.speedBoostTimer = 0;
+      player.vel.set(0, 0, 0);
+      player.platVel.set(0, 0, 0);
+      player.facingYaw = Math.PI;
+
+      player.lastSafe = { stone: startCliffCol, ox: 0, oz: 0 };
+      placeOnStone(startCliffCol);
+
+      if (archaeologist3D && archaeologist3D.root) {
+        archaeologist3D.root.visible = true;
+        archaeologist3D.root.position.copy(player.pos);
+        archaeologist3D.root.rotation.set(0, player.facingYaw, 0);
+      }
+
+      cameraRig.yaw = 0;
+      cameraRig.pitch = 0.24;
+      cameraRig.dist = 5.8;
+      snapCamera();
+      camera.position.copy(cameraRig.pos);
+      camera.lookAt(cameraRig.target);
+      if (typeof skyGroup !== 'undefined' && skyGroup) skyGroup.position.copy(camera.position);
+
+      const hud = document.getElementById('hudScreen');
+      if (hud) hud.style.display = 'flex';
+
+      gameState = 'play';
+
+      if (!window.__KAALDHAR_ANIM_ID__ && !isContextLost) {
+        lastTime = performance.now();
+        window.__KAALDHAR_ANIM_ID__ = requestAnimationFrame(gameLoop);
+      }
+
+      lockPointer();
+      showToast('NEW EXPEDITION', 'Dr. Aldric begins anew from the Valley Outpost.', false);
+    }
+
+    function pauseGame() {
+      if (gameState !== 'play') return;
+      gameState = 'pause';
+      if (document.exitPointerLock) document.exitPointerLock();
+      document.getElementById('pauseMenu').classList.add('active');
+    }
+
+    function resumeGame() {
+      gameState = 'play';
+      ['pauseMenu', 'controlsModal', 'deathScreen'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+      if (archaeologist3D && archaeologist3D.root) archaeologist3D.root.visible = true;
+      if (!window.__KAALDHAR_ANIM_ID__ && !isContextLost) {
+        lastTime = performance.now();
+        window.__KAALDHAR_ANIM_ID__ = requestAnimationFrame(gameLoop);
+      }
+      lockPointer();
+    }
+
+    function triggerVictorySequence() {
+      if (gameState !== 'play') return;
+      gameState = 'victory';
+      player.victoryTimer = 0;
+      player.vel.set(0, 0, 0);
+      if (document.exitPointerLock) document.exitPointerLock();
+      promptEl.classList.remove('visible');
+      document.getElementById('crumbleAlert').style.display = 'none';
+      document.getElementById('statusBuffCard').style.display = 'none';
+
+      // Face the Lost Solar Relic smoothly for the interaction grab
+      player.facingYaw = Math.atan2(astraGroup.position.x - player.pos.x, astraGroup.position.z - player.pos.z);
+
+      audio.playAstraResonance();
+      const fade = document.getElementById('screenFade');
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const m = Math.floor(elapsed / 60), s = elapsed % 60;
+      document.getElementById('statTime').textContent = `${m}m ${s < 10 ? '0' : ''}${s}s`;
+      document.getElementById('statHearts').textContent = `${player.hearts} / 3`;
+      const rankEl = document.getElementById('statRank');
+      if (rankEl) {
+        rankEl.textContent = player.hearts === 3 ? 'GRAND EXPLORER' : (player.hearts === 2 ? 'SENIOR SCHOLAR' : 'SURVIVOR');
+      }
+
+      if (victoryTimeoutId) clearTimeout(victoryTimeoutId);
+      setTimeout(() => {
+        if (gameState === 'victory' && fade) fade.style.opacity = '0.55';
+      }, 1400);
+
+      victoryTimeoutId = setTimeout(() => {
+        if (gameState !== 'victory') return;
+        if (fade) fade.style.opacity = '0';
+        document.getElementById('hudScreen').style.display = 'none';
+        document.getElementById('victoryScreen').classList.add('active');
+        startVictoryParticles();
+      }, 2150);
+    }
+
+    const $ = id => document.getElementById(id);
+    $('btnBegin').onclick = startGame;
+    $('btnResume').onclick = resumeGame;
+    $('btnControls').onclick = () => $('controlsModal').classList.add('active');
+    $('btnPauseControls').onclick = () => $('controlsModal').classList.add('active');
+    $('btnCloseControls').onclick = () => $('controlsModal').classList.remove('active');
+    $('btnCheckpoint').onclick = respawnAtCheckpoint;
+    $('btnRespawn').onclick = restartChapter;
+    $('btnRestart').onclick = restartChapter;
+    $('btnPlayAgain').onclick = restartChapter;
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       19. MAIN LOOP & INITIALIZATION
+       ========================================================================= */
+    // initial pose for the menu backdrop
+    placeOnStone(startCliffCol);
+    snapCamera();
+    archaeologist3D.root.position.copy(player.pos);
+    archaeologist3D.root.rotation.y = player.facingYaw;
+    updateObjective();
+
+    // Dismiss loading screen smoothly once scene is compiled
+    setTimeout(() => {
+      const ls = document.getElementById('loadingScreen');
+      if (ls) ls.classList.add('hidden');
+      if (window.AKSGameAudio) window.AKSGameAudio.notifyReady();
+    }, 450);
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+      window.__KAALDHAR_ANIM_ID__ = requestAnimationFrame(gameLoop);
+      if (isContextLost || !renderer) return;
+      const rawDt = (now - lastTime) / 1000;
+      const dt = Math.min(rawDt, 0.05);
+      lastTime = now;
+
+      if (skyUniforms && skyUniforms.uTime) skyUniforms.uTime.value = now * 0.001;
+
+      if (typeof astraGroup !== 'undefined' && astraGroup) {
+        astraGroup.rotation.y += dt * 0.5;
+        astraGroup.position.y = S23.base.top + 2.85 + Math.sin(now * 0.0022) * 0.16;
+      }
+      if (typeof astraCore !== 'undefined' && astraCore) astraCore.rotation.x += dt * 0.35;
+      if (typeof astraLight !== 'undefined' && astraLight) astraLight.intensity = 3.2 + Math.sin(now * 0.003) * 0.5;
+      if (typeof matRuneStone !== 'undefined' && matRuneStone) matRuneStone.emissiveIntensity = 0.75 + Math.sin(now * 0.002) * 0.35;
+
+      // Subtle wind sway on cliffside trees & grass
+      for (let i = 0; i < windSwayObjects.length; i++) {
+        const w = windSwayObjects[i];
+        w.obj.rotation.z = Math.sin(now * 0.001 * w.speed + w.phase) * w.amp;
+        w.obj.rotation.x = Math.cos(now * 0.0008 * w.speed + w.phase) * (w.amp * 0.5);
+      }
+
+      // Drifting valley mist ribbons
+      for (let i = 0; i < mistPlanes.length; i++) {
+        const mp = mistPlanes[i];
+        mp.mesh.position.x = mp.baseX + Math.sin(now * 0.00025 * mp.speed + mp.phase) * 14;
+      }
+
+      // Warm torchlight flicker
+      for (let i = 0; i < torchLights.length; i++) {
+        const tl = torchLights[i];
+        tl.light.intensity = tl.base + Math.sin(now * 0.009 + tl.phase) * 0.18;
+      }
+
+      // Sunlit dust motes floating in gentle mountain breeze
+      if (particleSystem && particleSystem.visible && particleSystem.geometry && particleSystem.geometry.attributes.position) {
+        const pPos = particleSystem.geometry.attributes.position.array;
+        for (let i = 0; i < pPos.length; i += 3) {
+          pPos[i] += Math.sin(now * 0.0007 + i) * dt * 0.35;
+          pPos[i + 1] -= dt * 0.35;
+          if (pPos[i + 1] < -12) pPos[i + 1] = 38;
+        }
+        particleSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      if (gameState === 'play') {
+        updatePhysics(dt);
+      } else if (gameState === 'victory') {
+        animate3DArchaeologist(dt, false);
+      } else if (gameState === 'death' || gameState === 'pause' || gameState === 'menu') {
+        if (archaeologist3D && archaeologist3D.root) {
+          archaeologist3D.root.position.copy(player.pos);
+          if (gameState === 'menu') animate3DArchaeologist(dt, false);
+        }
+      }
+      updateDust(dt);
+      updateCamera(dt);
+      renderer.render(scene, camera);
+    }
+    window.__KAALDHAR_ANIM_ID__ = requestAnimationFrame(gameLoop);
+  </script>
+</body>
+
+</html>

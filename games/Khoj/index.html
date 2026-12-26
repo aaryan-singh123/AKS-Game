@@ -1,0 +1,3147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Khoj — Ancient Elemental Labyrinth</title>
+    <link rel="stylesheet" href="../../assets/fonts/game-fonts.css">
+  <style>
+
+:root {
+    --gold-primary: #d4af37;
+    --gold-bright: #ffd700;
+    --gold-dark: #8b6914;
+    --parchment-bg: #dfc8a0;
+    --parchment-dark: #221710;
+    --border-color: #c59b27;
+    --text-color: #faebd7;
+    --font-heading: 'Cinzel Decorative', 'Cinzel', 'Palatino', serif;
+    --font-body: 'Marcellus', 'Georgia', serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #120c08;
+    font-family: var(--font-body);
+    color: var(--text-color);
+}
+
+#gameCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: default;
+}
+
+/* Screen Edge Parchment Vignette */
+.screen-vignette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    box-shadow: inset 0 0 100px rgba(10, 6, 3, 0.75), inset 0 0 40px rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    z-index: 10;
+}
+
+/* ==========================================================================
+   TOP HUD - ELEMENTAL SEQUENCE & LABYRINTH SHIFT TIMER
+   ========================================================================== */
+.top-hud {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(180deg, rgba(32, 22, 14, 0.94) 0%, rgba(20, 14, 8, 0.96) 100%);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75), 0 0 16px rgba(212, 175, 55, 0.2);
+    z-index: 20;
+    backdrop-filter: blur(6px);
+}
+
+.hud-title-zone {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid rgba(212, 175, 55, 0.3);
+    padding-right: 14px;
+}
+
+.hud-game-title {
+    font-family: var(--font-heading);
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: var(--gold-bright);
+    text-shadow: 0 0 6px rgba(255, 215, 0, 0.5);
+    white-space: nowrap;
+}
+
+.hud-quest-sub {
+    font-size: 11px;
+    color: #c9b48c;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+/* 5 Elemental Badges */
+.element-sequence {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.element-badge {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 10, 6, 0.8);
+    border: 1.5px solid rgba(212, 175, 55, 0.4);
+    border-radius: 6px;
+    padding: 4px 10px;
+    transition: all 0.35s ease;
+}
+
+.badge-icon {
+    font-size: 16px;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.3));
+}
+
+.badge-name {
+    font-family: var(--font-heading);
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #baa47d;
+}
+
+.element-badge.active {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.6), inset 0 0 8px rgba(255, 215, 0, 0.3);
+    background: rgba(45, 30, 15, 0.9);
+    transform: scale(1.08);
+}
+
+.element-badge.active .badge-name {
+    color: var(--gold-bright);
+    font-weight: bold;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.8);
+}
+
+.element-badge.connected {
+    border-color: #00e676;
+    background: rgba(10, 35, 20, 0.85);
+    box-shadow: 0 0 10px rgba(0, 230, 118, 0.4);
+}
+
+.element-badge.connected .badge-name {
+    color: #69f0ae;
+}
+
+.element-badge.locked {
+    opacity: 0.55;
+    filter: grayscale(0.5);
+}
+
+/* Transformation Countdown Dial */
+.transformation-timer-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-left: 1px solid rgba(212, 175, 55, 0.3);
+    padding-left: 14px;
+}
+
+.timer-circle-wrap {
+    position: relative;
+    width: 36px;
+    height: 36px;
+}
+
+.timer-circle-wrap svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.timer-bg {
+    fill: none;
+    stroke: rgba(255, 215, 0, 0.15);
+    stroke-width: 3.5;
+}
+
+.timer-progress {
+    fill: none;
+    stroke: var(--gold-bright);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.1s linear;
+    filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.7));
+}
+
+.timer-text-inner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-heading);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold-bright);
+}
+
+.timer-desc {
+    display: flex;
+    flex-direction: column;
+}
+
+.timer-label {
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    color: #a89470;
+    text-transform: uppercase;
+}
+
+.timer-status {
+    font-size: 11px;
+    color: #e5cf9b;
+    font-weight: bold;
+}
+
+/* ==========================================================================
+   MINIMAP - ASTROLABE RADAR (TOP RIGHT)
+   ========================================================================== */
+#minimapContainer {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 200px;
+    height: 150px;
+    background: rgba(22, 15, 10, 0.92);
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+    z-index: 20;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+#minimapContainer.expanded {
+    width: 440px;
+    height: 330px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9), 0 0 20px rgba(212, 175, 55, 0.3);
+}
+
+#minimapCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.minimap-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 8px;
+    background: rgba(15, 10, 6, 0.85);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+    font-family: var(--font-heading);
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--gold-bright);
+}
+
+.minimap-btn {
+    background: none;
+    border: none;
+    color: var(--gold-bright);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0 4px;
+}
+
+/* ==========================================================================
+   ASTROLABE COMPASS NEEDLE (BOTTOM LEFT)
+   ========================================================================== */
+.astrolabe-compass {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    width: 86px;
+    height: 86px;
+    background: radial-gradient(circle, rgba(38, 26, 16, 0.95) 0%, rgba(18, 12, 8, 0.95) 100%);
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75), 0 0 12px rgba(212, 175, 55, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    backdrop-filter: blur(4px);
+}
+
+.compass-dial {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.compass-needle {
+    position: absolute;
+    width: 4px;
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.2s cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+
+.needle-north {
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-bottom: 22px solid #ff4500;
+    filter: drop-shadow(0 0 4px #ff4500);
+}
+
+.needle-south {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 22px solid #c59b27;
+}
+
+.compass-center-pin {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    border: 1px solid #1a1005;
+}
+
+.compass-info {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    text-align: center;
+}
+
+.compass-target-name {
+    font-family: var(--font-heading);
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+}
+
+.compass-distance {
+    font-size: 9px;
+    color: #cfbe97;
+}
+
+/* ==========================================================================
+   FLOATING ACTION BUTTONS & CONTROLS UI
+   ========================================================================== */
+.controls-panel {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+}
+
+.ancient-btn {
+    background: linear-gradient(180deg, #3a281a 0%, #20140c 100%);
+    border: 1.5px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--gold-bright);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 8px 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ancient-btn:hover {
+    background: linear-gradient(180deg, #4d3623 0%, #2e1e12 100%);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+    transform: translateY(-2px);
+}
+
+.ancient-btn:active {
+    transform: translateY(1px);
+}
+
+/* Virtual Joystick for Mobile */
+#mobileTouchControls {
+    position: absolute;
+    bottom: 30px;
+    left: 30px;
+    width: 120px;
+    height: 120px;
+    z-index: 25;
+    display: none;
+}
+
+#joystickBase {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(30, 20, 12, 0.6);
+    border: 2px dashed rgba(212, 175, 55, 0.4);
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+}
+
+#joystickThumb {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--gold-bright) 0%, var(--gold-dark) 100%);
+    border: 2px solid #fff;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+    pointer-events: none;
+    transition: transform 0.05s linear;
+}
+
+/* Shift Alert Banner */
+.shift-alert-banner {
+    position: absolute;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-30px);
+    background: linear-gradient(90deg, rgba(20, 14, 8, 0) 0%, rgba(40, 26, 15, 0.95) 20%, rgba(40, 26, 15, 0.95) 80%, rgba(20, 14, 8, 0) 100%);
+    border-top: 1.5px solid var(--gold-bright);
+    border-bottom: 1.5px solid var(--gold-bright);
+    padding: 10px 48px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 30;
+}
+
+.shift-alert-banner.active {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.shift-sanskrit {
+    font-family: var(--font-heading);
+    font-size: 14px;
+    color: var(--gold-bright);
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+}
+
+.shift-sub {
+    font-size: 12px;
+    color: #e5d1a5;
+    letter-spacing: 1px;
+}
+
+/* ==========================================================================
+   MODALS: START SCREEN & VICTORY SCREEN
+   ========================================================================== */
+.modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 6, 4, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+    transition: opacity 0.5s ease;
+}
+
+.modal-card {
+    background: linear-gradient(180deg, #2a1d13 0%, #170f09 100%);
+    border: 3px solid var(--border-color);
+    border-radius: 12px;
+    padding: 32px 36px;
+    max-width: 650px;
+    max-height: 92vh;
+    overflow-y: auto;
+    width: 92%;
+    text-align: center;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.9), 0 0 32px rgba(212, 175, 55, 0.3);
+    position: relative;
+}
+
+.instructions-section {
+    background: rgba(14, 9, 5, 0.7);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0 22px 0;
+    text-align: left;
+}
+
+.instructions-heading {
+    font-family: var(--font-heading);
+    font-size: 13px;
+    color: var(--gold-bright);
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+    padding-bottom: 6px;
+}
+
+.modal-card::before, .modal-card::after {
+    content: '❖';
+    position: absolute;
+    color: var(--gold-bright);
+    font-size: 18px;
+}
+.modal-card::before { top: 10px; left: 14px; }
+.modal-card::after { top: 10px; right: 14px; }
+
+.modal-title {
+    font-family: var(--font-heading);
+    font-size: 28px;
+    color: var(--gold-bright);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    text-shadow: 0 0 14px rgba(255, 215, 0, 0.6);
+}
+
+.modal-subtitle {
+    font-size: 14px;
+    color: #c9b48c;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+.character-preview-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin: 20px 0;
+    padding: 16px;
+    background: rgba(15, 10, 6, 0.6);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 8px;
+}
+
+.char-img-preview {
+    height: 120px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+}
+
+.char-desc-text {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #e2cca3;
+}
+
+.feature-bullets {
+    text-align: left;
+    margin: 18px 0 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: #d8c399;
+}
+
+.feature-bullet {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bullet-icon {
+    color: var(--gold-bright);
+}
+
+.modal-btn-large {
+    background: linear-gradient(180deg, #d4af37 0%, #997819 100%);
+    border: 2px solid #ffe680;
+    color: #1a1005;
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 12px 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.5);
+    transition: all 0.3s ease;
+}
+
+.modal-btn-large:hover {
+    background: linear-gradient(180deg, #ffe066 0%, #b38f24 100%);
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.8);
+    transform: translateY(-2px);
+}
+
+.modal-overlay.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Victory Modal */
+#victoryModal {
+    display: none;
+}
+
+#victoryModal.visible {
+    display: flex;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+    .top-hud {
+        padding: 6px 12px;
+        gap: 8px;
+    }
+    .hud-title-zone {
+        display: none;
+    }
+    .badge-name {
+        display: none;
+    }
+    .element-badge {
+        padding: 4px 6px;
+    }
+    #minimapContainer {
+        width: 140px;
+        height: 105px;
+    }
+    #mobileTouchControls {
+        display: block;
+    }
+}
+    </style>
+</head>
+<body>
+    <!-- Main Interactive 2D World Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Ancient Map Parchment Vignette Overlay -->
+    <div class="screen-vignette"></div>
+
+    <!-- Top Ancient HUD: Sequence & Transformation Dial -->
+    <header class="top-hud ui-interactive">
+        <div class="hud-title-zone">
+            <span class="hud-game-title">KHOJ</span>
+            <span class="hud-quest-sub">Find 5 Elements on Map</span>
+        </div>
+
+        <!-- 5 Elemental Badges in Required Sequence -->
+        <div class="element-sequence">
+            <div class="element-badge active" id="badge-0" title="1. Agni (Fire)">
+                <span class="badge-icon">🔥</span>
+                <span class="badge-name">AGNI</span>
+            </div>
+            <div class="element-badge locked" id="badge-1" title="2. Varuna (Water)">
+                <span class="badge-icon">💧</span>
+                <span class="badge-name">VARUNA</span>
+            </div>
+            <div class="element-badge locked" id="badge-2" title="3. Prithvi (Earth)">
+                <span class="badge-icon">🌿</span>
+                <span class="badge-name">PRITHVI</span>
+            </div>
+            <div class="element-badge locked" id="badge-3" title="4. Vayu (Wind)">
+                <span class="badge-icon">💨</span>
+                <span class="badge-name">VAYU</span>
+            </div>
+            <div class="element-badge locked" id="badge-4" title="5. Akasha (Sky)">
+                <span class="badge-icon">🌌</span>
+                <span class="badge-name">AKASHA</span>
+            </div>
+        </div>
+
+        <!-- Dynamic 40-Second Labyrinth Transformation Countdown -->
+        <div class="transformation-timer-box">
+            <div class="timer-circle-wrap">
+                <svg viewBox="0 0 36 36">
+                    <circle class="timer-bg" cx="18" cy="18" r="15.9155"></circle>
+                    <circle class="timer-progress" id="hudTimerProgress" cx="18" cy="18" r="15.9155"></circle>
+                </svg>
+                <span class="timer-text-inner" id="hudTimerText">40s</span>
+            </div>
+            <div class="timer-desc">
+                <span class="timer-label">Labyrinth Shift</span>
+                <span class="timer-status">Every 40s</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Top-Right Astrolabe Minimap Radar -->
+    <div id="minimapContainer" class="ui-interactive">
+        <div class="minimap-header">
+            <span>🗺️ Astrolabe Radar</span>
+            <button class="minimap-btn" id="mapToggleBtn" title="Toggle Size (M)">⛶ Expand</button>
+        </div>
+        <canvas id="minimapCanvas"></canvas>
+    </div>
+
+    <!-- Bottom-Left Astrolabe Compass Dial -->
+    <div class="astrolabe-compass ui-interactive" title="Astrolabe Compass: Points to Active Element">
+        <div class="compass-dial">
+            <div class="compass-needle" id="compassNeedle">
+                <div class="needle-north"></div>
+                <div class="needle-south"></div>
+            </div>
+            <div class="compass-center-pin"></div>
+        </div>
+        <div class="compass-info">
+            <div class="compass-target-name" id="compassElementName">Fire (Agni)</div>
+            <div class="compass-distance" id="compassDistance">-- paces</div>
+        </div>
+    </div>
+
+    <!-- Bottom-Right Action Controls -->
+    <div class="controls-panel ui-interactive">
+        <button class="ancient-btn" id="sprintBtn">⚡ Sprint (Shift)</button>
+    </div>
+
+    <!-- On-screen Virtual Joystick for Mobile/Touch -->
+    <div id="mobileTouchControls">
+        <div id="joystickBase">
+            <div id="joystickThumb"></div>
+        </div>
+    </div>
+
+    <!-- Dynamic Transformation Alert Banner -->
+    <div class="shift-alert-banner" id="shiftAlert">
+        <div class="shift-sanskrit">❖ THE LABYRINTH RESHAPES ❖</div>
+        <div class="shift-sub">Corridors shift across the ancient world!</div>
+    </div>
+
+    <!-- Start / Introduction Modal -->
+    <div class="modal-overlay" id="startScreen">
+        <div class="modal-card">
+            <h1 class="modal-title">KHOJ</h1>
+            <p class="modal-subtitle">Find & Awaken the 5 Sacred Elements</p>
+
+            <div class="character-preview-wrap">
+                <img src="assets/aariv.png" alt="Aariv Hero" class="char-img-preview">
+                <div class="char-desc-text">
+                    <strong>Guide Aariv through an immense 80×60 ancient labyrinth map!</strong><br>
+                    Explore hundreds of winding corridors, discover sacred shrines, and collect all 5 elements in the required order to win.
+                </div>
+            </div>
+
+            <div class="instructions-section">
+                <div class="instructions-heading">❖ HOW TO PLAY & OBJECTIVES</div>
+                <div class="feature-bullets">
+                    <div class="feature-bullet">
+                        <span class="bullet-icon">1.</span>
+                        <span><strong>Sequential Quest:</strong> Locate and awaken elements in strict sequence: <strong>🔥 Fire (Agni) ➔ 💧 Water (Varuna) ➔ 🌿 Earth (Prithvi) ➔ 💨 Wind (Vayu) ➔ 🌌 Sky (Akasha)</strong>. Follow the top HUD badge!</span>
+                    </div>
+                    <div class="feature-bullet">
+                        <span class="bullet-icon">2.</span>
+                        <span><strong>Keyboard Movement:</strong> Navigate exclusively using <strong>W, A, S, D</strong> or <strong>Arrow Keys</strong>.</span>
+                    </div>
+                    <div class="feature-bullet">
+                        <span class="bullet-icon">3.</span>
+                        <span><strong>Sprint (Shift):</strong> Hold <strong>Shift</strong> to sprint faster across long corridors. Wall collisions remain impenetrable.</span>
+                    </div>
+                    <div class="feature-bullet">
+                        <span class="bullet-icon">4.</span>
+                        <span><strong>Compass & Minimap:</strong> The golden compass needle at bottom-left points toward your target and gives distance in paces. Press <strong>M</strong> to expand the full Astrolabe Map.</span>
+                    </div>
+                    <div class="feature-bullet">
+                        <span class="bullet-icon">5.</span>
+                        <span><strong>40-Second Dynamic Shift:</strong> Every <strong>40 seconds</strong>, the labyrinth reshapes and unconnected element positions shift! Aariv's position stays protected.</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="modal-btn-large" id="beginJourneyBtn">✦ ENTER KHOJ & BEGIN ✦</button>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="modal-overlay" id="victoryModal">
+        <div class="modal-card">
+            <h1 class="modal-title">YOU WIN!</h1>
+            <p class="modal-subtitle">You won Khoj — All 5 Sacred Elements United</p>
+
+            <div class="character-preview-wrap">
+                <img src="assets/aariv.png" alt="Aariv Triumphant" class="char-img-preview">
+                <div class="char-desc-text">
+                    Through shifting stones and endless corridors, Aariv has rekindled the eternal harmony of the ancient realm!
+                </div>
+            </div>
+
+            <div class="feature-bullets">
+                <div class="feature-bullet">
+                    <span class="bullet-icon">🔥</span>
+                    <span>Fire (Agni) — Consecrated</span>
+                </div>
+                <div class="feature-bullet">
+                    <span class="bullet-icon">💧</span>
+                    <span>Water (Varuna) — Harmonized</span>
+                </div>
+                <div class="feature-bullet">
+                    <span class="bullet-icon">🌿</span>
+                    <span>Earth (Prithvi) — Rooted</span>
+                </div>
+                <div class="feature-bullet">
+                    <span class="bullet-icon">💨</span>
+                    <span>Wind (Vayu) — Unbound</span>
+                </div>
+                <div class="feature-bullet">
+                    <span class="bullet-icon">🌌</span>
+                    <span>Sky (Akasha) — Transcended</span>
+                </div>
+            </div>
+
+            <button class="modal-btn-large" id="restartBtn">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <!-- All Game Scripts Combined into Single index.html -->
+    <script>
+/* ============================================================================
+   1. PARTICLE SYSTEM
+   ============================================================================ */
+class ParticleSystem {
+    constructor() {
+        this.particles = [];
+        this.shockwaves = [];
+        this.maxParticles = 800;
+    }
+
+    addParticle(config) {
+        if (this.particles.length >= this.maxParticles) {
+            this.particles.shift();
+        }
+        this.particles.push({
+            x: config.x,
+            y: config.y,
+            vx: config.vx || 0,
+            vy: config.vy || 0,
+            size: config.size || 3,
+            color: config.color || '#ffdf73',
+            alpha: config.alpha !== undefined ? config.alpha : 1,
+            decay: config.decay || 0.02,
+            gravity: config.gravity || 0,
+            friction: config.friction || 0.98,
+            rotation: config.rotation || Math.random() * Math.PI * 2,
+            vRot: config.vRot || (Math.random() - 0.5) * 0.1,
+            shape: config.shape || 'circle',
+            glow: config.glow || true,
+            layer: config.layer || 'world'
+        });
+    }
+
+    addShockwave(x, y, maxRadius, color = '#ffd700', duration = 1.2) {
+        this.shockwaves.push({
+            x, y,
+            radius: 5,
+            maxRadius: maxRadius || 400,
+            color,
+            alpha: 1,
+            duration,
+            elapsed: 0
+        });
+    }
+
+    emitFootstep(x, y) {
+        for (let i = 0; i < 3; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 0.5 + Math.random() * 1.5;
+            this.addParticle({
+                x: x + (Math.random() - 0.5) * 8,
+                y: y + (Math.random() - 0.5) * 4,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed * 0.5,
+                size: 1.5 + Math.random() * 2,
+                color: Math.random() > 0.4 ? '#e5c07b' : '#ffea9f',
+                alpha: 0.7,
+                decay: 0.035,
+                shape: 'diamond'
+            });
+        }
+    }
+
+    emitElementAura(x, y, elementIndex) {
+        const palettes = [
+            ['#ff4500', '#ffa500', '#ffd700', '#ff2200'],
+            ['#00e5ff', '#00b0ff', '#40c4ff', '#80d8ff'],
+            ['#00e676', '#76ff03', '#ffd54f', '#69f0ae'],
+            ['#e0f7fa', '#b2ebf2', '#80deea', '#ffffff'],
+            ['#e040fb', '#7c4dff', '#b388ff', '#ffd700']
+        ];
+        const colors = palettes[elementIndex % palettes.length];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 12 + Math.random() * 28;
+        const px = x + Math.cos(angle) * dist;
+        const py = y + Math.sin(angle) * dist;
+
+        let vy = -0.6 - Math.random() * 1.2;
+        let vx = (Math.random() - 0.5) * 0.8;
+        if (elementIndex === 3) {
+            vx = -Math.sin(angle) * 1.8;
+            vy = Math.cos(angle) * 1.8 - 0.5;
+        }
+
+        this.addParticle({
+            x: px,
+            y: py,
+            vx, vy,
+            size: 2 + Math.random() * 3.5,
+            color,
+            alpha: 0.85,
+            decay: 0.018 + Math.random() * 0.02,
+            shape: Math.random() > 0.5 ? 'star' : 'circle',
+            glow: true
+        });
+    }
+
+    emitConnectionBurst(x, y, color = '#ffd700') {
+        for (let i = 0; i < 70; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 7;
+            this.addParticle({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: 3 + Math.random() * 4,
+                color,
+                alpha: 1,
+                decay: 0.015 + Math.random() * 0.015,
+                shape: Math.random() > 0.5 ? 'star' : 'diamond',
+                friction: 0.96
+            });
+        }
+        this.addShockwave(x, y, 350, color, 1.5);
+    }
+
+    emitTransformationDebris(x, y) {
+        for (let i = 0; i < 4; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1 + Math.random() * 3;
+            this.addParticle({
+                x: x + (Math.random() - 0.5) * 30,
+                y: y + (Math.random() - 0.5) * 30,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: 2 + Math.random() * 3,
+                color: Math.random() > 0.5 ? '#d4af37' : '#8b6914',
+                alpha: 0.9,
+                decay: 0.025,
+                shape: 'diamond'
+            });
+        }
+    }
+
+    clear() {
+        this.particles = [];
+        this.shockwaves = [];
+    }
+
+    update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= p.friction;
+            p.vy *= p.friction;
+            p.vy += p.gravity;
+            p.rotation += p.vRot;
+            p.alpha -= p.decay;
+
+            if (p.alpha <= 0) {
+                this.particles.splice(i, 1);
+            }
+        }
+
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+            const sw = this.shockwaves[i];
+            sw.elapsed += dt;
+            const progress = sw.elapsed / sw.duration;
+            if (progress >= 1) {
+                this.shockwaves.splice(i, 1);
+            } else {
+                sw.radius = 5 + (sw.maxRadius - 5) * Math.sin(progress * Math.PI * 0.5);
+                sw.alpha = 1 - progress;
+            }
+        }
+    }
+
+    render(ctx, camera) {
+        for (const sw of this.shockwaves) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = sw.color;
+            ctx.globalAlpha = sw.alpha * 0.8;
+            ctx.lineWidth = 4 * (1 - sw.elapsed / sw.duration) + 1;
+            ctx.shadowColor = sw.color;
+            ctx.shadowBlur = 15;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius * 0.7, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = sw.alpha * 0.4;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        for (const p of this.particles) {
+            if (camera) {
+                if (p.x < camera.x - 50 || p.x > camera.x + camera.width + 50 ||
+                    p.y < camera.y - 50 || p.y > camera.y + camera.height + 50) {
+                    continue;
+                }
+            }
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+            ctx.fillStyle = p.color;
+
+            if (p.glow) {
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+            }
+
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+
+            if (p.shape === 'diamond') {
+                ctx.beginPath();
+                ctx.moveTo(0, -p.size);
+                ctx.lineTo(p.size * 0.7, 0);
+                ctx.lineTo(0, p.size);
+                ctx.lineTo(-p.size * 0.7, 0);
+                ctx.closePath();
+                ctx.fill();
+            } else if (p.shape === 'star') {
+                ctx.beginPath();
+                const spikes = 4;
+                const outer = p.size;
+                const inner = p.size * 0.4;
+                for (let s = 0; s < spikes * 2; s++) {
+                    const r = s % 2 === 0 ? outer : inner;
+                    const a = (s * Math.PI) / spikes;
+                    if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                }
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+    }
+}
+window.particleSystem = new ParticleSystem();
+
+/* ============================================================================
+   2. MAZE SYSTEM
+   ============================================================================ */
+class MazeSystem {
+    constructor(cols = 80, rows = 60, cellSize = 64) {
+        this.cols = cols;
+        this.rows = rows;
+        this.cellSize = cellSize;
+        this.worldWidth = cols * cellSize;
+        this.worldHeight = rows * cellSize;
+
+        this.grid = [];
+        this.chambers = [];
+        this.permanentCells = new Set();
+        this.permanentEdges = new Set();
+
+        this.isTransforming = false;
+        this.transformProgress = 0;
+        this.transformDuration = 1.2;
+        this.oldWalls = null;
+        this.revealedCells = new Uint8Array(cols * rows);
+
+        this.initGrid();
+    }
+
+    initGrid() {
+        this.grid = [];
+        for (let r = 0; r < this.rows; r++) {
+            const row = [];
+            for (let c = 0; c < this.cols; c++) {
+                row.push({
+                    col: c,
+                    row: r,
+                    walls: { top: true, right: true, bottom: true, left: true },
+                    isChamber: false,
+                    chamberType: null,
+                    isPermanent: false
+                });
+            }
+            this.grid.push(row);
+        }
+    }
+
+    getCell(col, row) {
+        if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return null;
+        return this.grid[row][col];
+    }
+
+    markDiscovered(col, row, radius = 2) {
+        for (let dr = -radius; dr <= radius; dr++) {
+            for (let dc = -radius; dc <= radius; dc++) {
+                const c = col + dc;
+                const r = row + dr;
+                if (c >= 0 && c < this.cols && r >= 0 && r < this.rows) {
+                    this.revealedCells[r * this.cols + c] = 1;
+                }
+            }
+        }
+    }
+
+    isDiscovered(col, row) {
+        if (col < 0 || col >= this.cols || row < 0 || row >= this.rows) return false;
+        return this.revealedCells[row * this.cols + col] === 1;
+    }
+
+    carveChamber(startCol, startRow, width = 3, height = 3, type = 'shrine') {
+        const chamberCells = [];
+        for (let r = startRow; r < startRow + height; r++) {
+            for (let c = startCol; c < startCol + width; c++) {
+                const cell = this.getCell(c, r);
+                if (cell) {
+                    cell.isChamber = true;
+                    cell.chamberType = type;
+                    chamberCells.push(cell);
+
+                    if (c < startCol + width - 1) {
+                        cell.walls.right = false;
+                        const rightNeighbor = this.getCell(c + 1, r);
+                        if (rightNeighbor) rightNeighbor.walls.left = false;
+                    }
+                    if (r < startRow + height - 1) {
+                        cell.walls.bottom = false;
+                        const bottomNeighbor = this.getCell(c, r + 1);
+                        if (bottomNeighbor) bottomNeighbor.walls.top = false;
+                    }
+                }
+            }
+        }
+        const centerCol = startCol + Math.floor(width / 2);
+        const centerRow = startRow + Math.floor(height / 2);
+        const chamberInfo = { startCol, startRow, width, height, centerCol, centerRow, type, cells: chamberCells };
+        this.chambers.push(chamberInfo);
+        return chamberInfo;
+    }
+
+    removeWallBetween(c1, r1, c2, r2) {
+        const cell1 = this.getCell(c1, r1);
+        const cell2 = this.getCell(c2, r2);
+        if (!cell1 || !cell2) return;
+
+        if (c1 === c2) {
+            if (r1 < r2) {
+                cell1.walls.bottom = false;
+                cell2.walls.top = false;
+            } else {
+                cell1.walls.top = false;
+                cell2.walls.bottom = false;
+            }
+        } else if (r1 === r2) {
+            if (c1 < c2) {
+                cell1.walls.right = false;
+                cell2.walls.left = false;
+            } else {
+                cell1.walls.left = false;
+                cell2.walls.right = false;
+            }
+        }
+    }
+
+    lockPermanentEdge(c1, r1, c2, r2) {
+        this.removeWallBetween(c1, r1, c2, r2);
+        this.permanentCells.add(`${c1},${r1}`);
+        this.permanentCells.add(`${c2},${r2}`);
+        this.permanentEdges.add(`${Math.min(c1,c2)},${Math.min(r1,r2)}-${Math.max(c1,c2)},${Math.max(r1,r2)}`);
+
+        const cell1 = this.getCell(c1, r1);
+        const cell2 = this.getCell(c2, r2);
+        if (cell1) cell1.isPermanent = true;
+        if (cell2) cell2.isPermanent = true;
+    }
+
+    snapshotWalls() {
+        this.oldWalls = [];
+        for (let r = 0; r < this.rows; r++) {
+            const row = [];
+            for (let c = 0; c < this.cols; c++) {
+                const w = this.grid[r][c].walls;
+                row.push({ top: w.top, right: w.right, bottom: w.bottom, left: w.left });
+            }
+            this.oldWalls.push(row);
+        }
+    }
+
+    generateLabyrinth(preservePlayerCell = null) {
+        this.snapshotWalls();
+
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                this.grid[r][c].walls = { top: true, right: true, bottom: true, left: true };
+            }
+        }
+
+        for (const chamber of this.chambers) {
+            for (let r = chamber.startRow; r < chamber.startRow + chamber.height; r++) {
+                for (let c = chamber.startCol; c < chamber.startCol + chamber.width; c++) {
+                    if (c < chamber.startCol + chamber.width - 1) {
+                        this.removeWallBetween(c, r, c + 1, r);
+                    }
+                    if (r < chamber.startRow + chamber.height - 1) {
+                        this.removeWallBetween(c, r, c, r + 1);
+                    }
+                }
+            }
+            const exits = [
+                { c: chamber.centerCol, r: chamber.startRow, dc: 0, dr: -1 },
+                { c: chamber.centerCol, r: chamber.startRow + chamber.height - 1, dc: 0, dr: 1 },
+                { c: chamber.startCol, r: chamber.centerRow, dc: -1, dr: 0 },
+                { c: chamber.startCol + chamber.width - 1, r: chamber.centerRow, dc: 1, dr: 0 }
+            ];
+            for (const ex of exits) {
+                const target = this.getCell(ex.c + ex.dc, ex.r + ex.dr);
+                if (target) {
+                    this.removeWallBetween(ex.c, ex.r, ex.c + ex.dc, ex.r + ex.dr);
+                }
+            }
+        }
+
+        for (const edge of this.permanentEdges) {
+            const [p1, p2] = edge.split('-');
+            const [c1, r1] = p1.split(',').map(Number);
+            const [c2, r2] = p2.split(',').map(Number);
+            this.removeWallBetween(c1, r1, c2, r2);
+        }
+
+        const sets = new Int32Array(this.cols * this.rows);
+        for (let i = 0; i < sets.length; i++) sets[i] = i;
+
+        const find = (i) => {
+            let root = i;
+            while (root !== sets[root]) root = sets[root];
+            let curr = i;
+            while (curr !== root) {
+                const nxt = sets[curr];
+                sets[curr] = root;
+                curr = nxt;
+            }
+            return root;
+        };
+
+        const union = (i, j) => {
+            const ri = find(i);
+            const rj = find(j);
+            if (ri !== rj) {
+                sets[rj] = ri;
+                return true;
+            }
+            return false;
+        };
+
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                const idx = r * this.cols + c;
+                const cell = this.grid[r][c];
+                if (!cell.walls.right && c < this.cols - 1) union(idx, idx + 1);
+                if (!cell.walls.bottom && r < this.rows - 1) union(idx, idx + this.cols);
+            }
+        }
+
+        const wallList = [];
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                if (c < this.cols - 1) wallList.push({ c1: c, r1: r, c2: c + 1, r2: r });
+                if (r < this.rows - 1) wallList.push({ c1: c, r1: r, c2: c, r2: r + 1 });
+            }
+        }
+
+        for (let i = wallList.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = wallList[i];
+            wallList[i] = wallList[j];
+            wallList[j] = tmp;
+        }
+
+        const extraLoops = [];
+        for (const w of wallList) {
+            const idx1 = w.r1 * this.cols + w.c1;
+            const idx2 = w.r2 * this.cols + w.c2;
+            if (union(idx1, idx2)) {
+                this.removeWallBetween(w.c1, w.r1, w.c2, w.r2);
+            } else {
+                extraLoops.push(w);
+            }
+        }
+
+        const braidCount = Math.floor(extraLoops.length * 0.12);
+        for (let i = 0; i < braidCount; i++) {
+            const w = extraLoops[i];
+            this.removeWallBetween(w.c1, w.r1, w.c2, w.r2);
+        }
+
+        if (preservePlayerCell) {
+            const pc = preservePlayerCell.col;
+            const pr = preservePlayerCell.row;
+            const dirs = [
+                { dc: 0, dr: -1 }, { dc: 1, dr: 0 },
+                { dc: 0, dr: 1 }, { dc: -1, dr: 0 }
+            ];
+            for (const d of dirs) {
+                const target = this.getCell(pc + d.dc, pr + d.dr);
+                if (target) {
+                    this.removeWallBetween(pc, pr, pc + d.dc, pr + d.dr);
+                    break;
+                }
+            }
+        }
+
+        for (let c = 0; c < this.cols; c++) {
+            this.grid[0][c].walls.top = true;
+            this.grid[this.rows - 1][c].walls.bottom = true;
+        }
+        for (let r = 0; r < this.rows; r++) {
+            this.grid[r][0].walls.left = true;
+            this.grid[r][this.cols - 1].walls.right = true;
+        }
+    }
+
+    findPath(c1, r1, c2, r2) {
+        if (c1 === c2 && r1 === r2) return [{ col: c1, row: r1 }];
+
+        const queue = [{ c: c1, r: r1 }];
+        const cameFrom = new Map();
+        const startKey = `${c1},${r1}`;
+        cameFrom.set(startKey, null);
+
+        let found = false;
+
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            if (curr.c === c2 && curr.r === r2) {
+                found = true;
+                break;
+            }
+
+            const cell = this.getCell(curr.c, curr.r);
+            if (!cell) continue;
+
+            const neighbors = [];
+            if (!cell.walls.top) neighbors.push({ c: curr.c, r: curr.r - 1 });
+            if (!cell.walls.right) neighbors.push({ c: curr.c + 1, r: curr.r });
+            if (!cell.walls.bottom) neighbors.push({ c: curr.c, r: curr.r + 1 });
+            if (!cell.walls.left) neighbors.push({ c: curr.c - 1, r: curr.r });
+
+            for (const n of neighbors) {
+                const nKey = `${n.c},${n.r}`;
+                if (!cameFrom.has(nKey)) {
+                    cameFrom.set(nKey, curr);
+                    queue.push(n);
+                }
+            }
+        }
+
+        if (!found) return null;
+
+        const path = [];
+        let cur = { c: c2, r: r2 };
+        while (cur) {
+            path.push({ col: cur.c, row: cur.r });
+            cur = cameFrom.get(`${cur.c},${cur.r}`);
+        }
+        path.reverse();
+        return path;
+    }
+
+    ensureSolvability(playerCol, playerRow, targetCol, targetRow) {
+        let path = this.findPath(playerCol, playerRow, targetCol, targetRow);
+        if (!path) {
+            let currC = playerCol;
+            let currR = playerRow;
+            while (currC !== targetCol || currR !== targetRow) {
+                let nextC = currC;
+                let nextR = currR;
+                if (Math.random() > 0.5 && currC !== targetCol) {
+                    nextC += currC < targetCol ? 1 : -1;
+                } else if (currR !== targetRow) {
+                    nextR += currR < targetRow ? 1 : -1;
+                } else {
+                    nextC += currC < targetCol ? 1 : -1;
+                }
+                this.removeWallBetween(currC, currR, nextC, nextR);
+                currC = nextC;
+                currR = nextR;
+            }
+            path = this.findPath(playerCol, playerRow, targetCol, targetRow);
+        }
+        return path;
+    }
+
+    resolveCollision(px, py, radius) {
+        let x = px;
+        let y = py;
+        const cs = this.cellSize;
+        const halfThick = 6;
+        const effRadius = radius + halfThick;
+
+        const cellCol = Math.floor(x / cs);
+        const cellRow = Math.floor(y / cs);
+
+        for (let r = cellRow - 1; r <= cellRow + 1; r++) {
+            for (let c = cellCol - 1; c <= cellCol + 1; c++) {
+                const cell = this.getCell(c, r);
+                if (!cell) continue;
+
+                const left = c * cs;
+                const right = left + cs;
+                const top = r * cs;
+                const bottom = top + cs;
+
+                const checkSegment = (x1, y1, x2, y2) => {
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    const lenSq = dx * dx + dy * dy;
+                    let t = ((x - x1) * dx + (y - y1) * dy) / lenSq;
+                    t = Math.max(0, Math.min(1, t));
+                    const projX = x1 + t * dx;
+                    const projY = y1 + t * dy;
+                    const distDx = x - projX;
+                    const distDy = y - projY;
+                    const dist = Math.hypot(distDx, distDy);
+
+                    if (dist < effRadius && dist > 0.0001) {
+                        const overlap = effRadius - dist;
+                        x += (distDx / dist) * overlap;
+                        y += (distDy / dist) * overlap;
+                    }
+                };
+
+                if (cell.walls.top) checkSegment(left - halfThick, top, right + halfThick, top);
+                if (cell.walls.bottom) checkSegment(left - halfThick, bottom, right + halfThick, bottom);
+                if (cell.walls.left) checkSegment(left, top - halfThick, left, bottom + halfThick);
+                if (cell.walls.right) checkSegment(right, top - halfThick, right, bottom + halfThick);
+            }
+        }
+
+        x = Math.max(effRadius + 2, Math.min(x, this.worldWidth - effRadius - 2));
+        y = Math.max(effRadius + 2, Math.min(y, this.worldHeight - effRadius - 2));
+
+        return { x, y };
+    }
+
+    transform(playerCol, playerRow, nextElementCol, nextElementRow) {
+        this.isTransforming = true;
+        this.transformProgress = 0;
+
+        this.generateLabyrinth({ col: playerCol, row: playerRow });
+
+        if (nextElementCol !== undefined && nextElementRow !== undefined) {
+            this.ensureSolvability(playerCol, playerRow, nextElementCol, nextElementRow);
+        }
+    }
+
+    updateTransform(dt) {
+        if (!this.isTransforming) return;
+        this.transformProgress += dt / this.transformDuration;
+        if (this.transformProgress >= 1) {
+            this.transformProgress = 1;
+            this.isTransforming = false;
+            this.oldWalls = null;
+        }
+    }
+}
+window.MazeSystem = MazeSystem;
+
+/* ============================================================================
+   3. CAMERA SYSTEM
+   ============================================================================ */
+class Camera {
+    constructor(worldWidth, worldHeight) {
+        this.worldWidth = worldWidth;
+        this.worldHeight = worldHeight;
+        this.x = 0;
+        this.y = 0;
+        this.targetX = 0;
+        this.targetY = 0;
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.zoom = 1.0;
+        this.damping = 14.0;
+        this.shakeTime = 0;
+        this.shakeDuration = 0;
+        this.shakeMagnitude = 0;
+        this.shakeOffsetX = 0;
+        this.shakeOffsetY = 0;
+    }
+
+    resize(w, h) {
+        this.width = w;
+        this.height = h;
+    }
+
+    setTarget(x, y) {
+        this.targetX = x - this.width / (2 * this.zoom);
+        this.targetY = y - this.height / (2 * this.zoom);
+        this.clampTarget();
+    }
+
+    clampTarget() {
+        const maxX = Math.max(0, this.worldWidth - this.width / this.zoom);
+        const maxY = Math.max(0, this.worldHeight - this.height / this.zoom);
+        this.targetX = Math.max(0, Math.min(this.targetX, maxX));
+        this.targetY = Math.max(0, Math.min(this.targetY, maxY));
+    }
+
+    shake(magnitude = 8, duration = 0.5) {
+        this.shakeMagnitude = magnitude;
+        this.shakeDuration = duration;
+        this.shakeTime = duration;
+    }
+
+    update(dt) {
+        this.clampTarget();
+
+        const t = 1 - Math.exp(-this.damping * dt);
+        this.x += (this.targetX - this.x) * t;
+        this.y += (this.targetY - this.y) * t;
+
+        if (this.shakeTime > 0) {
+            this.shakeTime -= dt;
+            const progress = this.shakeTime / this.shakeDuration;
+            const currentMag = this.shakeMagnitude * progress;
+            this.shakeOffsetX = (Math.random() * 2 - 1) * currentMag;
+            this.shakeOffsetY = (Math.random() * 2 - 1) * currentMag;
+        } else {
+            this.shakeOffsetX = 0;
+            this.shakeOffsetY = 0;
+        }
+
+        const maxX = Math.max(0, this.worldWidth - this.width / this.zoom);
+        const maxY = Math.max(0, this.worldHeight - this.height / this.zoom);
+        this.x = Math.max(0, Math.min(this.x, maxX));
+        this.y = Math.max(0, Math.min(this.y, maxY));
+    }
+
+    apply(ctx) {
+        ctx.save();
+        ctx.scale(this.zoom, this.zoom);
+        ctx.translate(-Math.round(this.x + this.shakeOffsetX), -Math.round(this.y + this.shakeOffsetY));
+    }
+
+    restore(ctx) {
+        ctx.restore();
+    }
+
+    getVisibleBounds(margin = 64) {
+        return {
+            left: Math.max(0, this.x - margin),
+            top: Math.max(0, this.y - margin),
+            right: Math.min(this.worldWidth, this.x + this.width / this.zoom + margin),
+            bottom: Math.min(this.worldHeight, this.y + this.height / this.zoom + margin)
+        };
+    }
+}
+window.Camera = Camera;
+
+/* ============================================================================
+   4. PLAYER CONTROLLER
+   ============================================================================ */
+class Player {
+    constructor(startX, startY, cellSize = 64) {
+        this.x = startX;
+        this.y = startY;
+        this.vx = 0;
+        this.vy = 0;
+        this.cellSize = cellSize;
+
+        this.radius = 16;
+        this.renderWidth = 50;
+        this.renderHeight = 76;
+
+        this.baseSpeed = 195;
+        this.sprintSpeed = 295;
+        this.acceleration = 3200;
+        this.friction = 0.82;
+
+        this.facing = 'down';
+        this.isMoving = false;
+        this.isSprinting = false;
+
+        this.idleTimer = 0;
+        this.walkCycle = 0;
+        this.distanceTraveled = 0;
+        this.pedestalRotation = 0;
+        this.facingScaleX = 1;
+
+        this.imageLoaded = false;
+        this.sprite = new Image();
+        this.sprite.src = 'assets/aariv.png';
+        this.sprite.onload = () => {
+            this.imageLoaded = true;
+            this.create3DLightingPasses();
+        };
+
+        this.faceImg = new Image();
+        this.faceImg.src = 'assets/aariv_face.png';
+
+        this.backViewCanvas = null;
+        this.highlightCanvas = null;
+    }
+
+    create3DLightingPasses() {
+        const w = this.sprite.width;
+        const h = this.sprite.height;
+
+        const bc = document.createElement('canvas');
+        bc.width = w;
+        bc.height = h;
+        const bctx = bc.getContext('2d');
+        bctx.drawImage(this.sprite, 0, 0);
+        bctx.globalCompositeOperation = 'source-atop';
+        const bGrad = bctx.createLinearGradient(0, 0, 0, h);
+        bGrad.addColorStop(0, 'rgba(12, 18, 38, 0.5)');
+        bGrad.addColorStop(0.5, 'rgba(10, 15, 30, 0.3)');
+        bGrad.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+        bctx.fillStyle = bGrad;
+        bctx.fillRect(0, 0, w, h);
+        this.backViewCanvas = bc;
+
+        const hc = document.createElement('canvas');
+        hc.width = w;
+        hc.height = h;
+        const hctx = hc.getContext('2d');
+        hctx.drawImage(this.sprite, 0, 0);
+        hctx.globalCompositeOperation = 'source-atop';
+        const hGrad = hctx.createLinearGradient(0, 0, w, h);
+        hGrad.addColorStop(0, 'rgba(255, 235, 170, 0.22)');
+        hGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0.08)');
+        hGrad.addColorStop(0.8, 'rgba(0, 0, 0, 0.15)');
+        hctx.fillStyle = hGrad;
+        hctx.fillRect(0, 0, w, h);
+        this.highlightCanvas = hc;
+    }
+
+    update(dt, input, maze) {
+        this.idleTimer += dt;
+        this.pedestalRotation += dt * 1.2;
+
+        let moveX = 0;
+        let moveY = 0;
+        if (input.left) moveX -= 1;
+        if (input.right) moveX += 1;
+        if (input.up) moveY -= 1;
+        if (input.down) moveY += 1;
+
+        const len = Math.hypot(moveX, moveY);
+        if (len > 0) {
+            moveX /= len;
+            moveY /= len;
+            this.isMoving = true;
+
+            if (Math.abs(moveX) > Math.abs(moveY)) {
+                this.facing = moveX > 0 ? 'right' : 'left';
+            } else {
+                this.facing = moveY > 0 ? 'down' : 'up';
+            }
+            this.facingScaleX = (this.facing === 'left') ? -1 : 1;
+        } else {
+            this.isMoving = false;
+        }
+
+        this.isSprinting = input.sprint || false;
+        const currentMaxSpeed = this.isSprinting ? this.sprintSpeed : this.baseSpeed;
+
+        if (this.isMoving) {
+            this.vx += moveX * this.acceleration * dt;
+            this.vy += moveY * this.acceleration * dt;
+
+            const currentSpeed = Math.hypot(this.vx, this.vy);
+            if (currentSpeed > currentMaxSpeed) {
+                this.vx = (this.vx / currentSpeed) * currentMaxSpeed;
+                this.vy = (this.vy / currentSpeed) * currentMaxSpeed;
+            }
+        } else {
+            this.vx *= Math.pow(this.friction, dt * 60);
+            this.vy *= Math.pow(this.friction, dt * 60);
+            if (Math.hypot(this.vx, this.vy) < 4) {
+                this.vx = 0;
+                this.vy = 0;
+            }
+        }
+
+        const totalDx = this.vx * dt;
+        const totalDy = this.vy * dt;
+        const moveDist = Math.hypot(totalDx, totalDy);
+
+        if (moveDist > 0.01) {
+            const maxStepSize = 3.0;
+            const steps = Math.max(1, Math.ceil(moveDist / maxStepSize));
+            const subDx = totalDx / steps;
+            const subDy = totalDy / steps;
+
+            for (let s = 0; s < steps; s++) {
+                const targetX = this.x + subDx;
+                const targetY = this.y + subDy;
+                const resolved = maze.resolveCollision(targetX, targetY, this.radius);
+                this.x = resolved.x;
+                this.y = resolved.y;
+            }
+
+            this.distanceTraveled += moveDist;
+            this.walkCycle = this.distanceTraveled * 0.18;
+
+            if (Math.random() < 0.25 && window.particleSystem) {
+                window.particleSystem.emitFootstep(this.x, this.y + 14);
+            }
+        } else {
+            this.walkCycle = 0;
+        }
+
+        const curCol = Math.floor(this.x / this.cellSize);
+        const curRow = Math.floor(this.y / this.cellSize);
+        maze.markDiscovered(curCol, curRow, 2);
+    }
+
+    render(ctx) {
+        const px = Math.round(this.x);
+        const py = Math.round(this.y);
+
+        ctx.save();
+        ctx.translate(px, py);
+
+        ctx.save();
+        ctx.transform(1, 0, -0.45, 0.45, 0, 18);
+        ctx.beginPath();
+        ctx.ellipse(6, 0, 22, 10, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(12, 8, 4, 0.38)';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(0, 18, 18, 6.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10, 5, 2, 0.65)';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(0, 18);
+        ctx.scale(1.0, 0.38);
+
+        ctx.rotate(this.pedestalRotation);
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 215, 0, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        for (let a = 0; a < 4; a++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(18, -1.5, 6, 3);
+        }
+        ctx.restore();
+
+        let offsetY = 0;
+        let walkTilt = 0;
+
+        if (this.isMoving) {
+            offsetY = -Math.abs(Math.sin(this.walkCycle * 2)) * 4.0;
+            walkTilt = Math.sin(this.walkCycle) * 0.035;
+        } else {
+            offsetY = Math.sin(this.idleTimer * 2.2) * 1.0;
+        }
+
+        ctx.translate(0, offsetY);
+        ctx.scale(this.facingScaleX, 1);
+        ctx.rotate(walkTilt);
+
+        const drawW = this.renderWidth;
+        const drawH = this.renderHeight;
+        const drawX = -drawW / 2;
+        const drawY = -drawH + 18;
+
+        if (this.imageLoaded) {
+            let baseImg = this.sprite;
+            if (this.facing === 'up' && this.backViewCanvas) {
+                baseImg = this.backViewCanvas;
+            } else if (this.highlightCanvas) {
+                baseImg = this.highlightCanvas;
+            }
+
+            ctx.drawImage(baseImg, drawX, drawY, drawW, drawH);
+
+            if (this.facing !== 'up') {
+                ctx.save();
+                ctx.globalAlpha = 0.35;
+                const glintGrad = ctx.createRadialGradient(drawX + 14, drawY + 22, 1, drawX + 14, drawY + 22, 12);
+                glintGrad.addColorStop(0, '#ffffff');
+                glintGrad.addColorStop(1, 'transparent');
+                ctx.fillStyle = glintGrad;
+                ctx.beginPath();
+                ctx.arc(drawX + 14, drawY + 22, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (this.facing === 'up') {
+                ctx.save();
+                ctx.globalAlpha = 0.45;
+                ctx.fillStyle = '#172b85';
+                ctx.beginPath();
+                ctx.arc(0, drawY + 24, 12, 0, Math.PI, true);
+                ctx.fill();
+                ctx.restore();
+            }
+        } else {
+            ctx.fillStyle = '#1e3799';
+            ctx.fillRect(drawX, drawY, drawW, drawH);
+        }
+
+        ctx.restore();
+    }
+}
+window.Player = Player;
+
+/* ============================================================================
+   5. ELEMENT MANAGER (5 SACRED ELEMENTS)
+   ============================================================================ */
+class ElementManager {
+    constructor(maze, cellSize = 64) {
+        this.maze = maze;
+        this.cellSize = cellSize;
+
+        this.elements = [
+            {
+                id: 'fire',
+                name: 'Fire (Agni)',
+                label: 'FIRE',
+                icon: '🔥',
+                color: '#ff4500',
+                glowColor: '#ffa500',
+                secondaryColor: '#ffd700',
+                col: 12,
+                row: 10,
+                connected: false,
+                connectedOrder: -1,
+                activationTime: 0,
+                pulsePhase: 0
+            },
+            {
+                id: 'water',
+                name: 'Water (Varuna)',
+                label: 'WATER',
+                icon: '💧',
+                color: '#00b0ff',
+                glowColor: '#00e5ff',
+                secondaryColor: '#80d8ff',
+                col: 68,
+                row: 12,
+                connected: false,
+                connectedOrder: -1,
+                activationTime: 0,
+                pulsePhase: 1.2
+            },
+            {
+                id: 'earth',
+                name: 'Earth (Prithvi)',
+                label: 'EARTH',
+                icon: '🌿',
+                color: '#00e676',
+                glowColor: '#76ff03',
+                secondaryColor: '#ffd54f',
+                col: 66,
+                row: 48,
+                connected: false,
+                connectedOrder: -1,
+                activationTime: 0,
+                pulsePhase: 2.4
+            },
+            {
+                id: 'wind',
+                name: 'Wind (Vayu)',
+                label: 'WIND',
+                icon: '💨',
+                color: '#e0f7fa',
+                glowColor: '#80deea',
+                secondaryColor: '#ffffff',
+                col: 14,
+                row: 48,
+                connected: false,
+                connectedOrder: -1,
+                activationTime: 0,
+                pulsePhase: 3.6
+            },
+            {
+                id: 'sky',
+                name: 'Sky (Akasha)',
+                label: 'SKY',
+                icon: '🌌',
+                color: '#e040fb',
+                glowColor: '#7c4dff',
+                secondaryColor: '#ffd700',
+                col: 40,
+                row: 52,
+                connected: false,
+                connectedOrder: -1,
+                activationTime: 0,
+                pulsePhase: 4.8
+            }
+        ];
+
+        this.currentIndex = 0;
+        this.connectionBeams = [];
+        this.startPoint = { col: 40, row: 30 };
+
+        this.distributeElementsInitially();
+    }
+
+    distributeElementsInitially() {
+        const zones = [
+            { minC: 6, maxC: 22, minR: 6, maxR: 20 },
+            { minC: 58, maxC: 74, minR: 6, maxR: 20 },
+            { minC: 56, maxC: 74, minR: 40, maxR: 54 },
+            { minC: 6, maxC: 24, minR: 38, maxR: 54 },
+            { minC: 30, maxC: 50, minR: 44, maxR: 56 }
+        ];
+
+        this.elements.forEach((elem, idx) => {
+            const z = zones[idx];
+            const chamberC = Math.floor(z.minC + Math.random() * (z.maxC - z.minC - 3));
+            const chamberR = Math.floor(z.minR + Math.random() * (z.maxR - z.minR - 3));
+            const chamber = this.maze.carveChamber(chamberC, chamberR, 3, 3, elem.id);
+
+            elem.col = chamber.centerCol;
+            elem.row = chamber.centerRow;
+        });
+    }
+
+    getCurrentTarget() {
+        return this.currentIndex < this.elements.length ? this.elements[this.currentIndex] : null;
+    }
+
+    transformLocations(playerCol, playerRow) {
+        const availableCells = [];
+        for (let r = 5; r < this.maze.rows - 5; r += 4) {
+            for (let c = 5; c < this.maze.cols - 5; c += 4) {
+                const distToPlayer = Math.hypot(c - playerCol, r - playerRow);
+                if (distToPlayer > 14) {
+                    availableCells.push({ col: c, row: r });
+                }
+            }
+        }
+
+        for (let i = availableCells.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = availableCells[i];
+            availableCells[i] = availableCells[j];
+            availableCells[j] = tmp;
+        }
+
+        let cellIdx = 0;
+        this.elements.forEach((elem) => {
+            if (!elem.connected && cellIdx < availableCells.length) {
+                const newPos = availableCells[cellIdx++];
+                elem.col = newPos.col;
+                elem.row = newPos.row;
+
+                const worldX = (elem.col + 0.5) * this.cellSize;
+                const worldY = (elem.row + 0.5) * this.cellSize;
+                if (window.particleSystem) {
+                    window.particleSystem.emitElementAura(worldX, worldY, this.elements.indexOf(elem));
+                }
+            }
+        });
+    }
+
+    update(dt, player) {
+        this.elements.forEach((elem, idx) => {
+            elem.pulsePhase += dt * 2.5;
+
+            const elemX = (elem.col + 0.5) * this.cellSize;
+            const elemY = (elem.row + 0.5) * this.cellSize;
+            if (Math.random() < 0.28 && window.particleSystem) {
+                window.particleSystem.emitElementAura(elemX, elemY, idx);
+            }
+
+            const dist = Math.hypot(player.x - elemX, player.y - elemY);
+
+            if (idx === this.currentIndex && dist < this.cellSize * 7) {
+                if (Math.random() < 0.35 && window.particleSystem) {
+                    const t = Math.random();
+                    const lx = elemX + (player.x - elemX) * t;
+                    const ly = elemY + (player.y - elemY) * t;
+                    window.particleSystem.addParticle({
+                        x: lx, y: ly,
+                        size: 2.5,
+                        color: elem.glowColor,
+                        decay: 0.04,
+                        shape: 'diamond'
+                    });
+                }
+            }
+
+            if (dist < 32 && !elem.connected) {
+                if (idx === this.currentIndex) {
+                    this.connectElement(idx, player);
+                }
+            }
+        });
+    }
+
+    connectElement(index, player) {
+        const elem = this.elements[index];
+        elem.connected = true;
+        elem.connectedOrder = this.currentIndex;
+        elem.activationTime = Date.now();
+
+        let fromPoint;
+        if (this.currentIndex === 0) {
+            fromPoint = { col: this.startPoint.col, row: this.startPoint.row };
+        } else {
+            const prevElem = this.elements[this.currentIndex - 1];
+            fromPoint = { col: prevElem.col, row: prevElem.row };
+        }
+
+        const path = this.maze.findPath(fromPoint.col, fromPoint.row, elem.col, elem.row);
+        if (path && path.length > 1) {
+            for (let i = 0; i < path.length - 1; i++) {
+                this.maze.lockPermanentEdge(path[i].col, path[i].row, path[i + 1].col, path[i + 1].row);
+            }
+        }
+
+        const elemX = (elem.col + 0.5) * this.cellSize;
+        const elemY = (elem.row + 0.5) * this.cellSize;
+
+        if (window.particleSystem) window.particleSystem.emitConnectionBurst(elemX, elemY, elem.glowColor);
+
+        this.currentIndex++;
+
+        if (this.currentIndex >= this.elements.length) {
+            if (window.onAllElementsConnected) window.onAllElementsConnected();
+        }
+    }
+
+    render(ctx, camera, player) {
+        const now = Date.now() * 0.003;
+
+        this.elements.forEach((elem, idx) => {
+            const centerX = (elem.col + 0.5) * this.cellSize;
+            const centerY = (elem.row + 0.5) * this.cellSize;
+
+            if (camera) {
+                if (centerX < camera.x - 120 || centerX > camera.x + camera.width + 120 ||
+                    centerY < camera.y - 120 || centerY > camera.y + camera.height + 120) {
+                    return;
+                }
+            }
+
+            const isTarget = idx === this.currentIndex;
+            const isConnected = elem.connected;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+
+            ctx.beginPath();
+            const baseRadius = 28;
+            for (let a = 0; a < 8; a++) {
+                const ang = (a * Math.PI) / 4 + (isConnected ? 0 : now * 0.2);
+                const bx = Math.cos(ang) * baseRadius;
+                const by = Math.sin(ang) * baseRadius;
+                if (a === 0) ctx.moveTo(bx, by);
+                else ctx.lineTo(bx, by);
+            }
+            ctx.closePath();
+            ctx.fillStyle = isConnected ? 'rgba(212, 175, 55, 0.45)' : 'rgba(40, 30, 20, 0.65)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = isConnected ? '#ffd700' : (isTarget ? elem.glowColor : '#8b7355');
+            ctx.stroke();
+
+            const pulse = Math.sin(elem.pulsePhase) * 4;
+            const auraGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, 34 + pulse);
+            auraGrad.addColorStop(0, elem.glowColor + (isTarget ? 'cc' : '66'));
+            auraGrad.addColorStop(0.6, elem.color + '33');
+            auraGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = auraGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 36 + pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.rotate(now * (idx % 2 === 0 ? 1 : -1));
+            ctx.strokeStyle = elem.glowColor;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let i = 0; i < 4; i++) {
+                ctx.rect(-11, -11, 22, 22);
+                ctx.rotate(Math.PI / 4);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.font = '24px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(elem.icon, 0, -1);
+
+            ctx.font = 'bold 12px "Cinzel", serif';
+            ctx.fillStyle = isTarget ? '#ffd700' : '#d5c4a1';
+            ctx.shadowColor = elem.glowColor;
+            ctx.shadowBlur = 8;
+            ctx.fillText(elem.label, 0, -30);
+
+            if (isTarget) {
+                const bounce = Math.sin(now * 5) * 4;
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.moveTo(0, -44 + bounce);
+                ctx.lineTo(-7, -54 + bounce);
+                ctx.lineTo(7, -54 + bounce);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        });
+    }
+}
+window.ElementManager = ElementManager;
+
+/* ============================================================================
+   6. MAP RENDERER
+   ============================================================================ */
+class MapRenderer {
+    constructor(maze, cellSize = 64) {
+        this.maze = maze;
+        this.cellSize = cellSize;
+
+        this.floorPattern = null;
+        this.wallPattern = null;
+        this.initTextures();
+
+        this.torches = [];
+        this.initTorches();
+    }
+
+    initTextures() {
+        const fc = document.createElement('canvas');
+        fc.width = 128;
+        fc.height = 128;
+        const fctx = fc.getContext('2d');
+
+        const fGrad = fctx.createRadialGradient(64, 64, 10, 64, 64, 90);
+        fGrad.addColorStop(0, '#dfc8a0');
+        fGrad.addColorStop(0.7, '#d3b88c');
+        fGrad.addColorStop(1, '#c5a777');
+        fctx.fillStyle = fGrad;
+        fctx.fillRect(0, 0, 128, 128);
+
+        fctx.fillStyle = 'rgba(120, 80, 40, 0.04)';
+        for (let i = 0; i < 400; i++) {
+            const rx = Math.random() * 128;
+            const ry = Math.random() * 128;
+            fctx.fillRect(rx, ry, Math.random() * 2 + 0.5, Math.random() * 2 + 0.5);
+        }
+
+        fctx.strokeStyle = 'rgba(110, 80, 45, 0.15)';
+        fctx.lineWidth = 1;
+        fctx.beginPath();
+        fctx.rect(4, 4, 60, 60);
+        fctx.rect(64, 4, 60, 60);
+        fctx.rect(4, 64, 60, 60);
+        fctx.rect(64, 64, 60, 60);
+        fctx.stroke();
+
+        this.floorPatternCanvas = fc;
+
+        const wc = document.createElement('canvas');
+        wc.width = 64;
+        wc.height = 64;
+        const wctx = wc.getContext('2d');
+
+        const wGrad = wctx.createLinearGradient(0, 0, 64, 64);
+        wGrad.addColorStop(0, '#38281d');
+        wGrad.addColorStop(0.5, '#281c14');
+        wGrad.addColorStop(1, '#1e140d');
+        wctx.fillStyle = wGrad;
+        wctx.fillRect(0, 0, 64, 64);
+
+        wctx.fillStyle = 'rgba(212, 175, 55, 0.06)';
+        for (let i = 0; i < 150; i++) {
+            wctx.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5);
+        }
+
+        this.wallPatternCanvas = wc;
+    }
+
+    initTorches() {
+        this.torches = [];
+        for (let r = 4; r < this.maze.rows - 4; r += 7) {
+            for (let c = 4; c < this.maze.cols - 4; c += 8) {
+                this.torches.push({
+                    x: (c + 0.5) * this.cellSize,
+                    y: (r + 0.5) * this.cellSize,
+                    radius: 75 + Math.random() * 30,
+                    flickerOffset: Math.random() * Math.PI * 2
+                });
+            }
+        }
+    }
+
+    render(ctx, camera) {
+        if (!this.floorPattern) {
+            this.floorPattern = ctx.createPattern(this.floorPatternCanvas, 'repeat');
+            this.wallPattern = ctx.createPattern(this.wallPatternCanvas, 'repeat');
+        }
+
+        const bounds = camera.getVisibleBounds(this.cellSize * 2);
+        const minCol = Math.max(0, Math.floor(bounds.left / this.cellSize));
+        const maxCol = Math.min(this.maze.cols - 1, Math.ceil(bounds.right / this.cellSize));
+        const minRow = Math.max(0, Math.floor(bounds.top / this.cellSize));
+        const maxRow = Math.min(this.maze.rows - 1, Math.ceil(bounds.bottom / this.cellSize));
+
+        const time = Date.now() * 0.002;
+
+        ctx.fillStyle = this.floorPattern;
+        ctx.fillRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+
+        this.renderPlazaMandalas(ctx, minCol, maxCol, minRow, maxRow, time);
+        this.renderTorches(ctx, bounds, time);
+        this.renderCorridorDetails(ctx, minCol, maxCol, minRow, maxRow);
+        this.renderWalls(ctx, minCol, maxCol, minRow, maxRow, time);
+
+        if (this.maze.isTransforming) {
+            this.renderTransformationOverlay(ctx, bounds, time);
+        }
+    }
+
+    renderPlazaMandalas(ctx, minCol, maxCol, minRow, maxRow, time) {
+        const sc = 40;
+        const sr = 30;
+        if (sc >= minCol - 2 && sc <= maxCol + 2 && sr >= minRow - 2 && sr <= maxRow + 2) {
+            const cx = (sc + 0.5) * this.cellSize;
+            const cy = (sr + 0.5) * this.cellSize;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 52, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 38, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.rotate(time * 0.15);
+            for (let i = 0; i < 12; i++) {
+                ctx.rotate((Math.PI * 2) / 12);
+                ctx.beginPath();
+                ctx.moveTo(0, 38);
+                ctx.lineTo(8, 48);
+                ctx.lineTo(0, 52);
+                ctx.lineTo(-8, 48);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.22)';
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            ctx.font = 'bold 12px "Cinzel", serif';
+            ctx.fillStyle = 'rgba(180, 140, 40, 0.6)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('CENTRAL PLAZA', 0, 0);
+
+            ctx.restore();
+        }
+    }
+
+    renderTorches(ctx, bounds, time) {
+        for (const t of this.torches) {
+            if (t.x < bounds.left - 100 || t.x > bounds.right + 100 ||
+                t.y < bounds.top - 100 || t.y > bounds.bottom + 100) {
+                continue;
+            }
+
+            const flicker = Math.sin(time * 6 + t.flickerOffset) * 4 + Math.cos(time * 11 + t.flickerOffset) * 2;
+            const r = Math.max(20, t.radius + flicker);
+
+            const grad = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, r);
+            grad.addColorStop(0, 'rgba(255, 180, 60, 0.28)');
+            grad.addColorStop(0.5, 'rgba(255, 120, 20, 0.1)');
+            grad.addColorStop(1, 'transparent');
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 230, 150, 0.85)';
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    renderCorridorDetails(ctx, minCol, maxCol, minRow, maxRow) {
+        const cs = this.cellSize;
+        ctx.strokeStyle = 'rgba(180, 140, 70, 0.12)';
+        ctx.lineWidth = 1;
+
+        for (let r = minRow; r <= maxRow; r++) {
+            for (let c = minCol; c <= maxCol; c++) {
+                const cell = this.maze.getCell(c, r);
+                if (!cell) continue;
+
+                const x = c * cs;
+                const y = r * cs;
+
+                const openCount = (!cell.walls.top ? 1 : 0) + (!cell.walls.right ? 1 : 0) +
+                                  (!cell.walls.bottom ? 1 : 0) + (!cell.walls.left ? 1 : 0);
+                if (openCount >= 3) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + cs * 0.5, y + cs * 0.35);
+                    ctx.lineTo(x + cs * 0.65, y + cs * 0.5);
+                    ctx.lineTo(x + cs * 0.5, y + cs * 0.65);
+                    ctx.lineTo(x + cs * 0.35, y + cs * 0.5);
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+            }
+        }
+    }
+
+    renderWalls(ctx, minCol, maxCol, minRow, maxRow, time) {
+        const cs = this.cellSize;
+        const wallThickness = 12;
+        const halfThick = wallThickness / 2;
+
+        ctx.save();
+
+        ctx.fillStyle = 'rgba(20, 12, 6, 0.35)';
+        for (let r = minRow; r <= maxRow; r++) {
+            for (let c = minCol; c <= maxCol; c++) {
+                const cell = this.maze.getCell(c, r);
+                if (!cell) continue;
+
+                const x = c * cs;
+                const y = r * cs;
+                const shadowDepth = 6;
+
+                if (cell.walls.top) ctx.fillRect(x - halfThick, y - halfThick + shadowDepth, cs + wallThickness, wallThickness);
+                if (cell.walls.bottom) ctx.fillRect(x - halfThick, y + cs - halfThick + shadowDepth, cs + wallThickness, wallThickness);
+                if (cell.walls.left) ctx.fillRect(x - halfThick + shadowDepth, y - halfThick, wallThickness, cs + wallThickness);
+                if (cell.walls.right) ctx.fillRect(x + cs - halfThick + shadowDepth, y - halfThick, wallThickness, cs + wallThickness);
+            }
+        }
+
+        ctx.fillStyle = this.wallPattern;
+        for (let r = minRow; r <= maxRow; r++) {
+            for (let c = minCol; c <= maxCol; c++) {
+                const cell = this.maze.getCell(c, r);
+                if (!cell) continue;
+
+                const x = c * cs;
+                const y = r * cs;
+
+                if (cell.walls.top) ctx.fillRect(x - halfThick, y - halfThick, cs + wallThickness, wallThickness);
+                if (cell.walls.bottom) ctx.fillRect(x - halfThick, y + cs - halfThick, cs + wallThickness, wallThickness);
+                if (cell.walls.left) ctx.fillRect(x - halfThick, y - halfThick, wallThickness, cs + wallThickness);
+                if (cell.walls.right) ctx.fillRect(x + cs - halfThick, y - halfThick, wallThickness, cs + wallThickness);
+            }
+        }
+
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = 1.5;
+
+        for (let r = minRow; r <= maxRow; r++) {
+            for (let c = minCol; c <= maxCol; c++) {
+                const cell = this.maze.getCell(c, r);
+                if (!cell) continue;
+
+                const x = c * cs;
+                const y = r * cs;
+
+                if (cell.walls.top) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y + halfThick);
+                    ctx.lineTo(x + cs, y + halfThick);
+                    ctx.stroke();
+                }
+                if (cell.walls.bottom) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y + cs - halfThick);
+                    ctx.lineTo(x + cs, y + cs - halfThick);
+                    ctx.stroke();
+                }
+                if (cell.walls.left) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + halfThick, y);
+                    ctx.lineTo(x + halfThick, y + cs);
+                    ctx.stroke();
+                }
+                if (cell.walls.right) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + cs - halfThick, y);
+                    ctx.lineTo(x + cs - halfThick, y + cs);
+                    ctx.stroke();
+                }
+
+                if (cell.walls.top && cell.walls.left) ctx.strokeRect(x + halfThick, y + halfThick, 4, 4);
+                if (cell.walls.top && cell.walls.right) ctx.strokeRect(x + cs - halfThick - 4, y + halfThick, 4, 4);
+                if (cell.walls.bottom && cell.walls.left) ctx.strokeRect(x + halfThick, y + cs - halfThick - 4, 4, 4);
+                if (cell.walls.bottom && cell.walls.right) ctx.strokeRect(x + cs - halfThick - 4, y + cs - halfThick - 4, 4, 4);
+            }
+        }
+
+        ctx.restore();
+    }
+
+    renderTransformationOverlay(ctx, bounds, time) {
+        const prog = this.maze.transformProgress;
+        const waveY = bounds.top + (bounds.bottom - bounds.top) * prog;
+
+        ctx.save();
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 4;
+        ctx.shadowColor = '#ffd700';
+        ctx.shadowBlur = 20;
+        ctx.globalAlpha = (1 - prog) * 0.8;
+
+        ctx.beginPath();
+        for (let x = bounds.left; x <= bounds.right; x += 30) {
+            const wy = waveY + Math.sin(x * 0.05 + time * 10) * 14;
+            if (x === bounds.left) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+window.MapRenderer = MapRenderer;
+
+/* ============================================================================
+   7. MAIN GAME CONTROLLER (STANDALONE — KHOJ)
+   ============================================================================ */
+class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.minimapCanvas = document.getElementById('minimapCanvas');
+        this.minimapCtx = this.minimapCanvas.getContext('2d');
+
+        this.cols = 80;
+        this.rows = 60;
+        this.cellSize = 64;
+        this.startCol = 40;
+        this.startRow = 30;
+        this.transformInterval = 40.0;
+
+        this.input = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            sprint: false
+        };
+
+        this.isMapExpanded = false;
+        this.gameStarted = false;
+        this.gameWon = false;
+
+        this.initWorld();
+        this.initDOM();
+        this.initInputs();
+        this.handleResize();
+
+        this.lastTime = performance.now();
+        window.onAllElementsConnected = () => this.handleVictory();
+
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    initWorld() {
+        this.maze = new MazeSystem(this.cols, this.rows, this.cellSize);
+        this.camera = new Camera(this.maze.worldWidth, this.maze.worldHeight);
+        this.maze.carveChamber(this.startCol - 1, this.startRow - 1, 3, 3, 'start');
+
+        this.elements = new ElementManager(this.maze, this.cellSize);
+        this.elements.startPoint = { col: this.startCol, row: this.startRow };
+
+        this.maze.generateLabyrinth();
+
+        const startX = (this.startCol + 0.5) * this.cellSize;
+        const startY = (this.startRow + 0.5) * this.cellSize;
+        this.player = new Player(startX, startY, this.cellSize);
+
+        this.renderer = new MapRenderer(this.maze, this.cellSize);
+        this.transformTimer = this.transformInterval;
+
+        if (window.particleSystem) {
+            window.particleSystem.clear();
+        }
+
+        this.maze.markDiscovered(this.startCol, this.startRow, 4);
+        this.camera.setTarget(this.player.x, this.player.y);
+        this.camera.x = this.camera.targetX;
+        this.camera.y = this.camera.targetY;
+    }
+
+    resetGame() {
+        this.gameWon = false;
+        this.gameStarted = true;
+
+        this.input.up = false;
+        this.input.down = false;
+        this.input.left = false;
+        this.input.right = false;
+        this.input.sprint = false;
+
+        if (this.victoryModal) {
+            this.victoryModal.classList.remove('visible');
+        }
+        if (this.shiftAlert) {
+            this.shiftAlert.classList.remove('active');
+        }
+
+        this.initWorld();
+        this.handleResize();
+        this.updateHUD();
+    }
+
+    initDOM() {
+        this.hudTimerText = document.getElementById('hudTimerText');
+        this.hudTimerRing = document.getElementById('hudTimerProgress');
+        this.shiftAlert = document.getElementById('shiftAlert');
+        this.compassNeedle = document.getElementById('compassNeedle');
+        this.compassDist = document.getElementById('compassDistance');
+        this.compassName = document.getElementById('compassElementName');
+        this.victoryModal = document.getElementById('victoryModal');
+        this.startScreen = document.getElementById('startScreen');
+    }
+
+    initInputs() {
+        window.addEventListener('resize', () => this.handleResize());
+
+        window.addEventListener('keydown', (e) => {
+            if (!this.gameStarted) {
+                this.startGame();
+            }
+
+            switch (e.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                    this.input.up = true;
+                    break;
+                case 'KeyS':
+                case 'ArrowDown':
+                    this.input.down = true;
+                    break;
+                case 'KeyA':
+                case 'ArrowLeft':
+                    this.input.left = true;
+                    break;
+                case 'KeyD':
+                case 'ArrowRight':
+                    this.input.right = true;
+                    break;
+                case 'ShiftLeft':
+                case 'ShiftRight':
+                    this.input.sprint = true;
+                    break;
+                case 'KeyM':
+                    this.toggleMapExpand();
+                    break;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            switch (e.code) {
+                case 'KeyW':
+                case 'ArrowUp':
+                    this.input.up = false;
+                    break;
+                case 'KeyS':
+                case 'ArrowDown':
+                    this.input.down = false;
+                    break;
+                case 'KeyA':
+                case 'ArrowLeft':
+                    this.input.left = false;
+                    break;
+                case 'KeyD':
+                case 'ArrowRight':
+                    this.input.right = false;
+                    break;
+                case 'ShiftLeft':
+                case 'ShiftRight':
+                    this.input.sprint = false;
+                    break;
+            }
+        });
+
+        this.canvas.addEventListener('pointerdown', () => {
+            if (!this.gameStarted) {
+                this.startGame();
+            }
+        });
+
+        this.initVirtualJoystick();
+
+        const mapBtn = document.getElementById('mapToggleBtn');
+        if (mapBtn) {
+            mapBtn.addEventListener('click', () => this.toggleMapExpand());
+        }
+
+        const sprintBtn = document.getElementById('sprintBtn');
+        if (sprintBtn) {
+            sprintBtn.addEventListener('pointerdown', () => { this.input.sprint = true; });
+            sprintBtn.addEventListener('pointerup', () => { this.input.sprint = false; });
+            sprintBtn.addEventListener('pointerleave', () => { this.input.sprint = false; });
+        }
+
+        const playBtn = document.getElementById('beginJourneyBtn');
+        if (playBtn) {
+            playBtn.addEventListener('click', () => this.startGame());
+        }
+
+        const restartBtn = document.getElementById('restartBtn');
+        if (restartBtn) {
+            restartBtn.addEventListener('click', () => this.resetGame());
+        }
+    }
+
+    startGame() {
+        if (this.gameStarted) return;
+        this.gameStarted = true;
+        if (this.startScreen) {
+            this.startScreen.classList.add('fade-out');
+            setTimeout(() => { this.startScreen.style.display = 'none'; }, 600);
+        }
+    }
+
+    initVirtualJoystick() {
+        const joyBase = document.getElementById('joystickBase');
+        const joyThumb = document.getElementById('joystickThumb');
+        if (!joyBase || !joyThumb) return;
+
+        let active = false;
+        let startX = 0, startY = 0;
+        const maxDist = 38;
+
+        const handlePointer = (clientX, clientY) => {
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+            const dist = Math.hypot(dx, dy);
+            const clampedDist = Math.min(maxDist, dist);
+            const angle = Math.atan2(dy, dx);
+
+            const tx = Math.cos(angle) * clampedDist;
+            const ty = Math.sin(angle) * clampedDist;
+
+            joyThumb.style.transform = `translate(${tx}px, ${ty}px)`;
+
+            const threshold = 10;
+            this.input.left = dx < -threshold;
+            this.input.right = dx > threshold;
+            this.input.up = dy < -threshold;
+            this.input.down = dy > threshold;
+        };
+
+        joyBase.addEventListener('pointerdown', (e) => {
+            active = true;
+            if (!this.gameStarted) this.startGame();
+            const rect = joyBase.getBoundingClientRect();
+            startX = rect.left + rect.width / 2;
+            startY = rect.top + rect.height / 2;
+            handlePointer(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!active) return;
+            handlePointer(e.clientX, e.clientY);
+        });
+
+        const endJoystick = () => {
+            if (!active) return;
+            active = false;
+            joyThumb.style.transform = 'translate(0px, 0px)';
+            this.input.left = false;
+            this.input.right = false;
+            this.input.up = false;
+            this.input.down = false;
+        };
+
+        window.addEventListener('pointerup', endJoystick);
+        window.addEventListener('pointercancel', endJoystick);
+    }
+
+    toggleMapExpand() {
+        this.isMapExpanded = !this.isMapExpanded;
+        const container = document.getElementById('minimapContainer');
+        if (container) {
+            if (this.isMapExpanded) {
+                container.classList.add('expanded');
+                this.minimapCanvas.width = 460;
+                this.minimapCanvas.height = 345;
+            } else {
+                container.classList.remove('expanded');
+                this.minimapCanvas.width = 240;
+                this.minimapCanvas.height = 180;
+            }
+        }
+    }
+
+    handleResize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+        this.camera.resize(window.innerWidth, window.innerHeight);
+
+        if (this.isMapExpanded) {
+            this.minimapCanvas.width = 460;
+            this.minimapCanvas.height = 345;
+        } else {
+            this.minimapCanvas.width = 240;
+            this.minimapCanvas.height = 180;
+        }
+    }
+
+    update(dt) {
+        if (!this.gameWon) {
+            this.player.update(dt, this.input, this.maze);
+            this.elements.update(dt, this.player);
+
+            this.transformTimer -= dt;
+            if (this.transformTimer <= 0) {
+                this.triggerLabyrinthShift();
+                this.transformTimer = this.transformInterval;
+            }
+        }
+
+        this.camera.setTarget(this.player.x, this.player.y);
+        this.camera.update(dt);
+        this.maze.updateTransform(dt);
+
+        if (window.particleSystem) {
+            window.particleSystem.update(dt);
+        }
+
+        this.updateHUD();
+    }
+
+    triggerLabyrinthShift() {
+        const pCol = Math.floor(this.player.x / this.cellSize);
+        const pRow = Math.floor(this.player.y / this.cellSize);
+
+        this.elements.transformLocations(pCol, pRow);
+
+        const currentTarget = this.elements.getCurrentTarget();
+        const targetCol = currentTarget ? currentTarget.col : 40;
+        const targetRow = currentTarget ? currentTarget.row : 30;
+
+        this.maze.transform(pCol, pRow, targetCol, targetRow);
+        this.camera.shake(8, 0.6);
+
+        if (window.particleSystem) {
+            window.particleSystem.addShockwave(this.player.x, this.player.y, 420, '#ffd700', 1.4);
+            window.particleSystem.emitTransformationDebris(this.player.x, this.player.y);
+        }
+
+        if (this.shiftAlert) {
+            this.shiftAlert.classList.add('active');
+            setTimeout(() => {
+                this.shiftAlert.classList.remove('active');
+            }, 2500);
+        }
+    }
+
+    updateHUD() {
+        if (this.hudTimerText) {
+            const secs = Math.ceil(this.transformTimer);
+            this.hudTimerText.textContent = `${secs}s`;
+        }
+        if (this.hudTimerRing) {
+            const progress = (this.transformTimer / this.transformInterval);
+            const offset = 100 - progress * 100;
+            this.hudTimerRing.style.strokeDashoffset = offset;
+        }
+
+        const badges = document.querySelectorAll('.element-badge');
+        badges.forEach((badge, idx) => {
+            const elem = this.elements.elements[idx];
+            badge.classList.remove('connected', 'active', 'locked');
+            if (elem.connected) {
+                badge.classList.add('connected');
+            } else if (idx === this.elements.currentIndex) {
+                badge.classList.add('active');
+            } else {
+                badge.classList.add('locked');
+            }
+        });
+
+        const target = this.elements.getCurrentTarget();
+        if (target && this.compassNeedle && this.compassDist && this.compassName) {
+            const tx = (target.col + 0.5) * this.cellSize;
+            const ty = (target.row + 0.5) * this.cellSize;
+            const angle = Math.atan2(ty - this.player.y, tx - this.player.x);
+            const distCells = Math.round(Math.hypot(tx - this.player.x, ty - this.player.y) / this.cellSize);
+
+            this.compassNeedle.style.transform = `rotate(${angle * (180 / Math.PI) + 90}deg)`;
+            this.compassDist.textContent = `${distCells} paces`;
+            this.compassName.textContent = target.name;
+            this.compassName.style.color = target.glowColor;
+        }
+    }
+
+    render() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.camera.apply(this.ctx);
+        this.renderer.render(this.ctx, this.camera);
+        this.elements.render(this.ctx, this.camera, this.player);
+        this.player.render(this.ctx);
+
+        if (window.particleSystem) {
+            window.particleSystem.render(this.ctx, this.camera);
+        }
+
+        this.camera.restore(this.ctx);
+        this.renderMinimap();
+    }
+
+    renderMinimap() {
+        const mctx = this.minimapCtx;
+        const mw = this.minimapCanvas.width;
+        const mh = this.minimapCanvas.height;
+
+        mctx.clearRect(0, 0, mw, mh);
+        mctx.fillStyle = '#1c130d';
+        mctx.fillRect(0, 0, mw, mh);
+
+        const now = Date.now() * 0.003;
+
+        if (!this.isMapExpanded) {
+            const centerX = mw / 2;
+            const centerY = mh / 2;
+            const radarCellSize = 13;
+            const scale = radarCellSize / this.cellSize;
+
+            const pCol = Math.floor(this.player.x / this.cellSize);
+            const pRow = Math.floor(this.player.y / this.cellSize);
+
+            const colRange = Math.ceil(mw / (2 * radarCellSize)) + 1;
+            const rowRange = Math.ceil(mh / (2 * radarCellSize)) + 1;
+
+            const minC = Math.max(0, pCol - colRange);
+            const maxC = Math.min(this.maze.cols - 1, pCol + colRange);
+            const minR = Math.max(0, pRow - rowRange);
+            const maxR = Math.min(this.maze.rows - 1, pRow + rowRange);
+
+            mctx.fillStyle = '#9c8152';
+            for (let r = minR; r <= maxR; r++) {
+                for (let c = minC; c <= maxC; c++) {
+                    if (this.maze.isDiscovered(c, r)) {
+                        const rx = centerX + (c * this.cellSize - this.player.x) * scale;
+                        const ry = centerY + (r * this.cellSize - this.player.y) * scale;
+                        mctx.fillRect(rx, ry, radarCellSize + 0.5, radarCellSize + 0.5);
+                    }
+                }
+            }
+
+            mctx.strokeStyle = '#38281d';
+            mctx.lineWidth = 2;
+            for (let r = minR; r <= maxR; r++) {
+                for (let c = minC; c <= maxC; c++) {
+                    if (this.maze.isDiscovered(c, r)) {
+                        const cell = this.maze.getCell(c, r);
+                        if (!cell) continue;
+                        const rx = centerX + (c * this.cellSize - this.player.x) * scale;
+                        const ry = centerY + (r * this.cellSize - this.player.y) * scale;
+
+                        if (cell.walls.top) { mctx.beginPath(); mctx.moveTo(rx, ry); mctx.lineTo(rx + radarCellSize, ry); mctx.stroke(); }
+                        if (cell.walls.bottom) { mctx.beginPath(); mctx.moveTo(rx, ry + radarCellSize); mctx.lineTo(rx + radarCellSize, ry + radarCellSize); mctx.stroke(); }
+                        if (cell.walls.left) { mctx.beginPath(); mctx.moveTo(rx, ry); mctx.lineTo(rx, ry + radarCellSize); mctx.stroke(); }
+                        if (cell.walls.right) { mctx.beginPath(); mctx.moveTo(rx + radarCellSize, ry); mctx.lineTo(rx + radarCellSize, ry + radarCellSize); mctx.stroke(); }
+                    }
+                }
+            }
+
+            this.elements.elements.forEach((elem, idx) => {
+                const elemX = (elem.col + 0.5) * this.cellSize;
+                const elemY = (elem.row + 0.5) * this.cellSize;
+                const ex = centerX + (elemX - this.player.x) * scale;
+                const ey = centerY + (elemY - this.player.y) * scale;
+                const isTarget = idx === this.elements.currentIndex;
+
+                const margin = 18;
+                const isInside = ex >= margin && ex <= mw - margin && ey >= margin && ey <= mh - margin;
+
+                mctx.save();
+                if (isInside) {
+                    mctx.translate(ex, ey);
+                    if (isTarget) {
+                        const pulse = 10 + Math.sin(now * 4) * 3;
+                        mctx.beginPath();
+                        mctx.arc(0, 0, pulse, 0, Math.PI * 2);
+                        mctx.strokeStyle = '#ffd700';
+                        mctx.lineWidth = 2;
+                        mctx.stroke();
+                    }
+                    mctx.beginPath();
+                    mctx.arc(0, 0, 9, 0, Math.PI * 2);
+                    mctx.fillStyle = elem.connected ? '#00e676' : (isTarget ? '#2a1a0c' : '#181008');
+                    mctx.fill();
+                    mctx.strokeStyle = elem.glowColor;
+                    mctx.lineWidth = isTarget ? 2 : 1.5;
+                    mctx.stroke();
+                    mctx.font = '12px sans-serif';
+                    mctx.textAlign = 'center';
+                    mctx.textBaseline = 'middle';
+                    mctx.fillText(elem.icon, 0, 1);
+                } else if (isTarget) {
+                    const angle = Math.atan2(ey - centerY, ex - centerX);
+                    const edgeX = Math.max(margin, Math.min(mw - margin, centerX + Math.cos(angle) * (mw / 2 - margin)));
+                    const edgeY = Math.max(margin, Math.min(mh - margin, centerY + Math.sin(angle) * (mh / 2 - margin)));
+                    mctx.translate(edgeX, edgeY);
+                    mctx.beginPath();
+                    mctx.arc(0, 0, 11, 0, Math.PI * 2);
+                    mctx.fillStyle = '#22140a';
+                    mctx.fill();
+                    mctx.strokeStyle = '#ffd700';
+                    mctx.lineWidth = 2;
+                    mctx.shadowColor = '#ffd700';
+                    mctx.shadowBlur = 8;
+                    mctx.stroke();
+                    mctx.font = '12px sans-serif';
+                    mctx.textAlign = 'center';
+                    mctx.textBaseline = 'middle';
+                    mctx.fillText(elem.icon, 0, 1);
+                }
+                mctx.restore();
+            });
+
+            mctx.save();
+            mctx.translate(centerX, centerY);
+            const faceRadius = 14;
+
+            mctx.beginPath();
+            mctx.arc(0, 0, faceRadius + 4 + Math.sin(now * 4) * 2, 0, Math.PI * 2);
+            mctx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
+            mctx.lineWidth = 1.8;
+            mctx.stroke();
+
+            mctx.save();
+            mctx.beginPath();
+            mctx.arc(0, 0, faceRadius, 0, Math.PI * 2);
+            mctx.clip();
+            if (this.player.faceImg && this.player.faceImg.complete && this.player.faceImg.naturalWidth > 0) {
+                mctx.drawImage(this.player.faceImg, -faceRadius, -faceRadius, faceRadius * 2, faceRadius * 2);
+            } else if (this.player.sprite && this.player.sprite.complete && this.player.sprite.naturalWidth > 0) {
+                mctx.drawImage(this.player.sprite, 145, 10, 118, 118, -faceRadius, -faceRadius, faceRadius * 2, faceRadius * 2);
+            } else {
+                mctx.fillStyle = '#1e3799';
+                mctx.fill();
+            }
+            mctx.restore();
+
+            mctx.beginPath();
+            mctx.arc(0, 0, faceRadius, 0, Math.PI * 2);
+            mctx.strokeStyle = '#ffd700';
+            mctx.lineWidth = 2.5;
+            mctx.stroke();
+
+            let angle = 0;
+            if (this.player.facing === 'up') angle = -Math.PI / 2;
+            else if (this.player.facing === 'down') angle = Math.PI / 2;
+            else if (this.player.facing === 'left') angle = Math.PI;
+            else if (this.player.facing === 'right') angle = 0;
+
+            mctx.rotate(angle);
+            mctx.beginPath();
+            mctx.moveTo(faceRadius + 6, 0);
+            mctx.lineTo(faceRadius + 1, -4);
+            mctx.lineTo(faceRadius + 1, 4);
+            mctx.closePath();
+            mctx.fillStyle = '#ffd700';
+            mctx.fill();
+            mctx.restore();
+        } else {
+            const scaleX = mw / this.maze.cols;
+            const scaleY = mh / this.maze.rows;
+
+            mctx.fillStyle = '#9c8152';
+            for (let r = 0; r < this.maze.rows; r += 2) {
+                for (let c = 0; c < this.maze.cols; c += 2) {
+                    if (this.maze.isDiscovered(c, r)) {
+                        mctx.fillRect(c * scaleX, r * scaleY, scaleX * 2, scaleY * 2);
+                    }
+                }
+            }
+
+            this.elements.elements.forEach((elem, idx) => {
+                const ex = (elem.col + 0.5) * scaleX;
+                const ey = (elem.row + 0.5) * scaleY;
+                const isTarget = idx === this.elements.currentIndex;
+                const badgeRadius = 12;
+
+                mctx.save();
+                mctx.translate(ex, ey);
+                if (isTarget) {
+                    const pulseR = badgeRadius + 4 + Math.sin(now * 4) * 3;
+                    mctx.beginPath();
+                    mctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+                    mctx.strokeStyle = '#ffd700';
+                    mctx.lineWidth = 2;
+                    mctx.stroke();
+                }
+                mctx.beginPath();
+                mctx.arc(0, 0, badgeRadius, 0, Math.PI * 2);
+                mctx.fillStyle = elem.connected ? '#00e676' : (isTarget ? '#2a1a0c' : '#181008');
+                mctx.fill();
+                mctx.strokeStyle = elem.glowColor;
+                mctx.lineWidth = isTarget ? 2 : 1.5;
+                mctx.stroke();
+                mctx.font = '14px sans-serif';
+                mctx.textAlign = 'center';
+                mctx.textBaseline = 'middle';
+                mctx.fillText(elem.icon, 0, 1);
+                mctx.font = 'bold 9px "Cinzel", serif';
+                mctx.fillStyle = isTarget ? '#ffd700' : '#d5c4a1';
+                mctx.shadowColor = elem.glowColor;
+                mctx.shadowBlur = 4;
+                mctx.fillText(elem.label, 0, badgeRadius + 9);
+                mctx.restore();
+            });
+
+            const px = (this.player.x / this.cellSize) * scaleX;
+            const py = (this.player.y / this.cellSize) * scaleY;
+            const faceRadius = 12;
+
+            mctx.save();
+            mctx.translate(px, py);
+            mctx.save();
+            mctx.beginPath();
+            mctx.arc(0, 0, faceRadius, 0, Math.PI * 2);
+            mctx.clip();
+            if (this.player.faceImg && this.player.faceImg.complete && this.player.faceImg.naturalWidth > 0) {
+                mctx.drawImage(this.player.faceImg, -faceRadius, -faceRadius, faceRadius * 2, faceRadius * 2);
+            } else if (this.player.sprite && this.player.sprite.complete && this.player.sprite.naturalWidth > 0) {
+                mctx.drawImage(this.player.sprite, 145, 10, 118, 118, -faceRadius, -faceRadius, faceRadius * 2, faceRadius * 2);
+            }
+            mctx.restore();
+            mctx.beginPath();
+            mctx.arc(0, 0, faceRadius, 0, Math.PI * 2);
+            mctx.strokeStyle = '#ffd700';
+            mctx.lineWidth = 2.5;
+            mctx.stroke();
+            mctx.font = 'bold 9px "Cinzel", serif';
+            mctx.fillStyle = '#00e5ff';
+            mctx.textAlign = 'center';
+            mctx.fillText('AARIV', 0, -faceRadius - 3);
+            mctx.restore();
+        }
+
+        mctx.strokeStyle = '#c59b27';
+        mctx.lineWidth = 3;
+        mctx.strokeRect(0, 0, mw, mh);
+    }
+
+    handleVictory() {
+        this.gameWon = true;
+        if (this.victoryModal) {
+            this.victoryModal.classList.add('visible');
+        }
+    }
+
+    loop(currentTime) {
+        const dt = Math.min(0.08, (currentTime - this.lastTime) / 1000);
+        this.lastTime = currentTime;
+
+        this.update(dt);
+        this.render();
+
+        requestAnimationFrame((t) => this.loop(t));
+    }
+}
+window.Game = Game;
+
+window.addEventListener('DOMContentLoaded', () => {
+    window.game = new Game();
+});
+    </script>
+</body>
+</html>

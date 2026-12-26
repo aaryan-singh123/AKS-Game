@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="AKS Games Emblem">
+  <defs>
+    <linearGradient id="aksGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22E6FF" />
+      <stop offset="50%" stop-color="#8B5CFF" />
+      <stop offset="100%" stop-color="#FF2FB3" />
+    </linearGradient>
+    <linearGradient id="aksInner" x1="18" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF" />
+      <stop offset="100%" stop-color="#22E6FF" />
+    </linearGradient>
+  </defs>
+  <path d="M32 4L56 18V46L32 60L8 46V18L32 4Z" fill="#11111B" stroke="url(#aksGrad)" stroke-width="3.2" stroke-linejoin="round" />
+  <path d="M32 11L50 21.5V42.5L32 53L14 42.5V21.5L32 11Z" stroke="#8B5CFF" stroke-opacity="0.35" stroke-width="1.5" />
+  <path d="M24 21L44 32L24 43V21Z" fill="url(#aksInner)" />
+  <circle cx="24" cy="21" r="2.2" fill="#22E6FF" />
+  <circle cx="44" cy="32" r="2.2" fill="#FFFFFF" />
+  <circle cx="24" cy="43" r="2.2" fill="#8B5CFF" />
+</svg>
